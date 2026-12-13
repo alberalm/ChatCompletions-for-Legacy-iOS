@@ -7,6 +7,7 @@
 //
 
 #import "CGChatViewController.h"
+#import "CGSettingsViewController.h"
 
 @interface CGChatViewController ()
 
@@ -340,6 +341,12 @@
     //[[UIApplication sharedApplication] setStatusBarStyle:UIStatusBarStyleDefault animated:YES];
     [self.slideMenuController showLeftMenu:YES];
 
+}
+
+- (IBAction)openSettings:(id)sender {
+    [self.inputField resignFirstResponder];
+    CGSettingsViewController *settingsVC = [[CGSettingsViewController alloc] init];
+    [self.navigationController pushViewController:settingsVC animated:YES];
 }
 
 
@@ -707,10 +714,9 @@
 
 
 - (void)checkAPICredentials {
-    if(apiKey == nil) {
-        [CGAPIHelper alert:@"Warning" withMessage:@"Your API Key is missing, please double-check the settings pane and make sure you've inputted an OpenAI API Key."];
-    } else if([apiKey isEqual:@""]) {
-        [CGAPIHelper alert:@"Warning" withMessage:@"Your API Key is missing, please double-check the settings pane and make sure you've inputted an OpenAI API Key."];
+    NSString *missingReason = nil;
+    if (![CGAPIHelper hasValidConfigurationForCurrentProvider:&missingReason]) {
+        [CGAPIHelper alert:@"Warning" withMessage:missingReason];
     } else {
         [CGAPIHelper checkForAPIKeyValidity];
     }

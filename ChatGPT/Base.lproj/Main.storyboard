@@ -681,6 +681,11 @@
                                 <action selector="showSidebar:" destination="sFN-9E-021" id="mhZ-9o-hu4"/>
                             </connections>
                         </barButtonItem>
+                        <barButtonItem key="rightBarButtonItem" title="Settings" id="CGs-et-tng">
+                            <connections>
+                                <action selector="openSettings:" destination="sFN-9E-021" id="CGs-ac-t01"/>
+                            </connections>
+                        </barButtonItem>
                     </navigationItem>
                     <connections>
                         <outlet property="IVOverlayImage" destination="wWz-xe-Tkk" id="BEZ-Er-a5d"/>
@@ -701,6 +706,7 @@
                         <outlet property="photoButton" destination="SfZ-WD-YL5" id="Xom-4x-YNr"/>
                         <outlet property="sendButton" destination="R5d-s9-Nll" id="309-m9-9dO"/>
                         <outlet property="toolbar" destination="yAf-FP-DCe" id="6Jk-62-VMe"/>
+                        <outlet property="topRightButton" destination="CGs-et-tng" id="CGs-ot-001"/>
                         <outlet property="typeView" destination="JuU-TP-ubS" id="Bzb-as-xCv"/>
                         <outlet property="welcomeView" destination="ARO-76-yLK" id="Pdz-5E-Mcw"/>
                         <segue destination="vJK-f2-NUR" kind="modal" identifier="to Viewer" id="IVE-eN-Aae"/>

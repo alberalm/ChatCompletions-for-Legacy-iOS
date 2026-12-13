@@ -77,6 +77,7 @@
 
 - (void)loadChat:(NSMutableArray *)messages withUUID:(NSString *)uuid;
 - (void)startNewConversation;
+- (IBAction)openSettings:(id)sender;
 
 - (int)countOfMessages;
 

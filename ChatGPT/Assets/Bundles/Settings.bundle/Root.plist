@@ -6,15 +6,61 @@
 	<array>
 		<dict>
 			<key>FooterText</key>
-			<string>Enter an OpenAI API key here. Please make sure it&apos;s not expired or doesn&apos;t work. The application will warn you if it doesn&apos;t work.</string>
+			<string>Choose between OpenAI (with configurable Base URL) and OpenWebUI. You can also configure providers and browse dynamic models inside the app&apos;s Settings screen.</string>
 			<key>Title</key>
-			<string>API Settings</string>
+			<string>Provider</string>
 			<key>Type</key>
 			<string>PSGroupSpecifier</string>
 		</dict>
 		<dict>
+			<key>DefaultValue</key>
+			<string>openai</string>
+			<key>Key</key>
+			<string>apiProvider</string>
+			<key>Title</key>
+			<string>API Provider</string>
+			<key>Titles</key>
+			<array>
+				<string>OpenAI</string>
+				<string>OpenWebUI</string>
+			</array>
+			<key>Type</key>
+			<string>PSMultiValueSpecifier</string>
+			<key>Values</key>
+			<array>
+				<string>openai</string>
+				<string>openwebui</string>
+			</array>
+		</dict>
+		<dict>
+			<key>FooterText</key>
+			<string>Enter your OpenAI (or OpenAI-compatible) Base URL and API key.</string>
+			<key>Title</key>
+			<string>OpenAI Settings</string>
+			<key>Type</key>
+			<string>PSGroupSpecifier</string>
+		</dict>
+		<dict>
+			<key>DefaultValue</key>
+			<string>https://api.openai.com</string>
+			<key>Key</key>
+			<string>openaiBaseURL</string>
+			<key>KeyboardType</key>
+			<string>URL</string>
+			<key>AutocapitalizationType</key>
+			<string>None</string>
+			<key>AutocorrectionType</key>
+			<string>No</string>
+			<key>Title</key>
+			<string>Base URL</string>
 			<key>Type</key>
 			<string>PSTextFieldSpecifier</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSTextFieldSpecifier</string>
+			<key>IsSecure</key>
+			<true/>
 			<key>Title</key>
 			<string>API Secret</string>
 			<key>Key</key>
@@ -22,7 +68,39 @@
 		</dict>
 		<dict>
 			<key>FooterText</key>
-			<string>Here you can choose the model you&apos;d like to use for chat completions or image generation. I recommend not changing anything if you don&apos;t know what you&apos;re doing.</string>
+			<string>Enter your OpenWebUI server URL (e.g. https://chat.example.com) and OpenWebUI API key.</string>
+			<key>Title</key>
+			<string>OpenWebUI Settings</string>
+			<key>Type</key>
+			<string>PSGroupSpecifier</string>
+		</dict>
+		<dict>
+			<key>Key</key>
+			<string>openwebuiBaseURL</string>
+			<key>KeyboardType</key>
+			<string>URL</string>
+			<key>AutocapitalizationType</key>
+			<string>None</string>
+			<key>AutocorrectionType</key>
+			<string>No</string>
+			<key>Title</key>
+			<string>OpenWebUI URL</string>
+			<key>Type</key>
+			<string>PSTextFieldSpecifier</string>
+		</dict>
+		<dict>
+			<key>IsSecure</key>
+			<true/>
+			<key>Key</key>
+			<string>openwebuiApiKey</string>
+			<key>Title</key>
+			<string>OpenWebUI API Key</string>
+			<key>Type</key>
+			<string>PSTextFieldSpecifier</string>
+		</dict>
+		<dict>
+			<key>FooterText</key>
+			<string>Here you can choose the model you&apos;d like to use for chat completions or image generation.</string>
 			<key>Type</key>
 			<string>PSGroupSpecifier</string>
 			<key>Title</key>

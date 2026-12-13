@@ -13,8 +13,24 @@
 #import "CGMessage.h"
 #import "CGConversation.h"
 
-#define domain @"https://api.openai.com"
-#define apiKey [[NSUserDefaults standardUserDefaults] objectForKey:@"apiKey"]
+#define domain [CGAPIHelper currentBaseURL]
+#define apiKey [CGAPIHelper currentAPIKey]
+
+typedef NS_ENUM(NSInteger, CGAPIProviderType) {
+    CGAPIProviderOpenAI = 0,
+    CGAPIProviderOpenWebUI = 1
+};
+
+typedef NS_ENUM(NSInteger, CGAPIEndpointType) {
+    CGAPIEndpointModels = 0,
+    CGAPIEndpointChatCompletions = 1,
+    CGAPIEndpointImageGenerations = 2,
+    CGAPIEndpointMe = 3
+};
+
+extern NSString * const CGModelsDidUpdateNotification;
+extern NSString * const CGProviderDidChangeNotification;
+extern NSString * const CGDefaultOpenAIBaseURL;
 
 //User settable params
 #define updateChecks YES
@@ -31,6 +47,33 @@
 @interface CGAPIHelper : NSObject
 
 @property NSDictionary *currentAccount;
+
+// Provider & configuration management
++ (CGAPIProviderType)currentProvider;
++ (void)setCurrentProvider:(CGAPIProviderType)provider;
++ (NSString *)providerDisplayName:(CGAPIProviderType)provider;
+
++ (NSString *)baseURLForProvider:(CGAPIProviderType)provider;
++ (void)setBaseURL:(NSString *)baseURL forProvider:(CGAPIProviderType)provider;
++ (NSString *)normalizedBaseURL:(NSString *)baseURL;
+
++ (NSString *)apiKeyForProvider:(CGAPIProviderType)provider;
++ (void)setAPIKey:(NSString *)key forProvider:(CGAPIProviderType)provider;
+
++ (NSString *)currentBaseURL;
++ (NSString *)currentAPIKey;
+
++ (NSString *)selectedModelForProvider:(CGAPIProviderType)provider;
++ (void)setSelectedModel:(NSString *)modelId forProvider:(CGAPIProviderType)provider;
+
++ (NSURL *)endpointURLForType:(CGAPIEndpointType)endpointType provider:(CGAPIProviderType)provider;
++ (BOOL)hasValidConfigurationForProvider:(CGAPIProviderType)provider missingReason:(NSString **)missingReason;
++ (BOOL)hasValidConfigurationForCurrentProvider:(NSString **)missingReason;
+
+// Dynamic model fetching & caching
++ (NSArray *)cachedModelsForProvider:(CGAPIProviderType)provider;
++ (void)fetchModelsForProvider:(CGAPIProviderType)provider completion:(void (^)(NSArray *models, NSError *error, NSString *errorMessage))completion;
++ (NSString *)extractErrorMessageFromJSON:(id)parsedResponse;
 
 + (CGMessage*)convertTextCompletionResponse:(NSDictionary*)jsonMessage;
 + (CGMessage*)convertImageGenerationResponse:(NSDictionary*)jsonMessage;

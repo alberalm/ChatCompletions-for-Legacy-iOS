@@ -16,6 +16,8 @@
     bool nFL = [[NSUserDefaults standardUserDefaults] boolForKey:@"nFL"];
     
     if(nFL == NO) {
+        [[NSUserDefaults standardUserDefaults] setObject:@"openai" forKey:@"apiProvider"];
+        [[NSUserDefaults standardUserDefaults] setObject:CGDefaultOpenAIBaseURL forKey:@"openaiBaseURL"];
         [[NSUserDefaults standardUserDefaults] setObject:@"gpt-4o-mini" forKey:@"c-aiModel"];
         [[NSUserDefaults standardUserDefaults] setObject:@"dall-e-3" forKey:@"i-aiModel"];
         
@@ -29,10 +31,6 @@
 {
     NSLog(@"Will resign active");
     [[NSUserDefaults standardUserDefaults] synchronize];
-    bool yougetwhatimean = [[NSUserDefaults standardUserDefaults] boolForKey:@"firstLaunch"];
-    if(yougetwhatimean == YES)
-        [self checkAPICredentials];
-    
 }
 
 - (void)applicationDidEnterBackground:(UIApplication *)application
@@ -65,10 +63,9 @@
 
 
 - (void)checkAPICredentials {
-    if(apiKey == nil) {
-        [CGAPIHelper alert:@"Warning" withMessage:@"Your API Key is missing, please double-check the settings pane and make sure you've inputted an OpenAI API Key."];
-    } else if([apiKey isEqual:@""]) {
-        [CGAPIHelper alert:@"Warning" withMessage:@"Your API Key is missing, please double-check the settings pane and make sure you've inputted an OpenAI API Key."];
+    NSString *missingReason = nil;
+    if (![CGAPIHelper hasValidConfigurationForCurrentProvider:&missingReason]) {
+        [CGAPIHelper alert:@"Warning" withMessage:missingReason];
     } else {
         [CGAPIHelper checkForAPIKeyValidity];
     }

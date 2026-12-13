@@ -124,6 +124,8 @@
 		5BBCB02C2D3D32A30040A379 /* inputOverlay.png in Resources */ = {isa = PBXBuildFile; fileRef = 5BBCB02A2D3D32A30040A379 /* inputOverlay.png */; };
 		5BBCB02D2D3D32A30040A379 /* inputOverlay@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 5BBCB02B2D3D32A30040A379 /* inputOverlay@2x.png */; };
 		5BBCB0312D3D48C70040A379 /* loadingToast@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 5BBCB0302D3D48C70040A379 /* loadingToast@2x.png */; };
+		7A0000062EC0000100000001 /* CGSettingsViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 7A0000022EC0000100000001 /* CGSettingsViewController.m */; };
+		7A0000072EC0000100000001 /* CGModelListViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 7A0000042EC0000100000001 /* CGModelListViewController.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -289,6 +291,10 @@
 		5BBCB02A2D3D32A30040A379 /* inputOverlay.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = inputOverlay.png; sourceTree = "<group>"; };
 		5BBCB02B2D3D32A30040A379 /* inputOverlay@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "inputOverlay@2x.png"; sourceTree = "<group>"; };
 		5BBCB0302D3D48C70040A379 /* loadingToast@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "loadingToast@2x.png"; sourceTree = "<group>"; };
+		7A0000012EC0000100000001 /* CGSettingsViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CGSettingsViewController.h; sourceTree = "<group>"; };
+		7A0000022EC0000100000001 /* CGSettingsViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = CGSettingsViewController.m; sourceTree = "<group>"; };
+		7A0000032EC0000100000001 /* CGModelListViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CGModelListViewController.h; sourceTree = "<group>"; };
+		7A0000042EC0000100000001 /* CGModelListViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = CGModelListViewController.m; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -496,6 +502,7 @@
 		49A1BC212D352320002D9D00 /* View Controllers */ = {
 			isa = PBXGroup;
 			children = (
+				7A0000052EC0000100000001 /* Settings */,
 				5B6296622D711507001D3C63 /* Welcome View */,
 				5B7FCE332D6B05E800DF4899 /* Sidebar */,
 				5B7FCE2F2D6B05E100DF4899 /* Chat View */,
@@ -667,6 +674,17 @@
 				5B7FCE352D6B074000DF4899 /* CGSidebarController.m */,
 			);
 			path = Sidebar;
+			sourceTree = "<group>";
+		};
+		7A0000052EC0000100000001 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				7A0000012EC0000100000001 /* CGSettingsViewController.h */,
+				7A0000022EC0000100000001 /* CGSettingsViewController.m */,
+				7A0000032EC0000100000001 /* CGModelListViewController.h */,
+				7A0000042EC0000100000001 /* CGModelListViewController.m */,
+			);
+			path = Settings;
 			sourceTree = "<group>";
 		};
 		5B7FCE372D6B077100DF4899 /* APLSlideMenu */ = {
@@ -974,6 +992,8 @@
 				5B6BAE312D6A02FE00B5E63B /* CGImageViewController.m in Sources */,
 				49A1BC152D3519E8002D9D00 /* main.m in Sources */,
 				0ABEF9AA2D873D3200A5ADA9 /* TSMarkdownParser.m in Sources */,
+				7A0000062EC0000100000001 /* CGSettingsViewController.m in Sources */,
+				7A0000072EC0000100000001 /* CGModelListViewController.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

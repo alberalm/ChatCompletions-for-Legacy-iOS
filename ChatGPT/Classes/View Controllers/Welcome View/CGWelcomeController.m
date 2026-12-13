@@ -7,6 +7,7 @@
 //
 
 #import "CGWelcomeController.h"
+#import "CGSettingsViewController.h"
 
 @interface CGWelcomeController ()
 
@@ -15,6 +16,7 @@
 @implementation CGWelcomeController
 
 - (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
     if(VERSION_MIN(@"7.0")) {
         
     } else {
@@ -25,6 +27,9 @@
                                               };
         [self.navigationController.navigationBar setTitleTextAttributes:titleTextAttributes];
 
+    }
+    if ([[NSUserDefaults standardUserDefaults] boolForKey:@"firstLaunch"]) {
+        [self dismissViewControllerAnimated:YES completion:nil];
     }
 }
 
@@ -68,7 +73,24 @@
     
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(endOOBE:) name:@"LOG-IN VALID" object:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(abruptFailure:) name:@"LOG-IN FAILURE" object:nil];
+
+    UIBarButtonItem *settingsButton = [[UIBarButtonItem alloc] initWithTitle:@"Settings"
+                                                                       style:UIBarButtonItemStyleBordered
+                                                                      target:self
+                                                                      action:@selector(openSettings:)];
+    if (!VERSION_MIN(@"7.0")) {
+        [settingsButton setBackgroundImage:[UIImage imageNamed:@"BarButton"] forState:UIControlStateNormal barMetrics:UIBarMetricsDefault];
+        [settingsButton setBackgroundImage:[UIImage imageNamed:@"BarButtonPressed"] forState:UIControlStateSelected barMetrics:UIBarMetricsDefault];
+    }
+    self.navigationItem.rightBarButtonItem = settingsButton;
     // Do any additional setup after loading the view.
+}
+
+- (void)openSettings:(id)sender {
+    [self.KeyInputField resignFirstResponder];
+    CGSettingsViewController *settingsVC = [[CGSettingsViewController alloc] init];
+    settingsVC.launchedFromOnboarding = YES;
+    [self.navigationController pushViewController:settingsVC animated:YES];
 }
 
 - (void)viewDidAppear:(BOOL)animated {

@@ -555,8 +555,8 @@ static NSString * const CGCompletionModelDefaultsKey = @"c-aiModel";
                 if (imageURL) {
                     NSData *imageData = [NSData dataWithContentsOfURL:imageURL];
                     if (imageData) {
-                        NSString *tmpDirectory = NSTemporaryDirectory();
-                        NSString *filePath = [tmpDirectory stringByAppendingPathComponent:@"avatar.png"];
+                        NSString *docsDirectory = [self documentsDirectory];
+                        NSString *filePath = [docsDirectory stringByAppendingPathComponent:@"avatar.png"];
                         BOOL success = [imageData writeToFile:filePath options:NSDataWritingAtomic error:&error];
                         if (!success) {
                             [self alert:@"Error" withMessage:@"An error occured when trying to download the user avatar."];
@@ -574,6 +574,11 @@ static NSString * const CGCompletionModelDefaultsKey = @"c-aiModel";
         }
             
     });
+}
+
++ (NSString *)documentsDirectory {
+    NSArray *paths = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES);
+    return paths.firstObject ?: NSTemporaryDirectory();
 }
 
 + (void)saveConversationWithArray:(NSMutableArray *)conversationArray withID:(NSString *)uuid withTitle:(NSString *)title{
@@ -611,7 +616,7 @@ static NSString * const CGCompletionModelDefaultsKey = @"c-aiModel";
     
     NSData *jsonData = [NSJSONSerialization dataWithJSONObject:conversationDict options:NSJSONWritingPrettyPrinted error:nil];
 
-    NSURL *fileURL = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"%@.json", uuid]]];
+    NSURL *fileURL = [NSURL fileURLWithPath:[[self documentsDirectory] stringByAppendingPathComponent:[NSString stringWithFormat:@"%@.json", uuid]]];
     // Write data using writeToURL]
     BOOL success = [jsonData writeToURL:fileURL options:NSDataWritingAtomic error:nil];
     if (success)
@@ -621,7 +626,7 @@ static NSString * const CGCompletionModelDefaultsKey = @"c-aiModel";
 + (NSMutableArray*)loadConversations {
     NSMutableArray *conversations = [NSMutableArray array];
     
-    NSString *directoryPath = NSTemporaryDirectory();
+    NSString *directoryPath = [self documentsDirectory];
     NSArray *files = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:directoryPath error:nil];
     
     for (NSString *fileName in files) {
@@ -674,6 +679,7 @@ static NSString * const CGCompletionModelDefaultsKey = @"c-aiModel";
                     NSString *base64String = [imageURL stringByReplacingOccurrencesOfString:@"data:image/jpeg;base64," withString:@""];
                     
                     NSData *imageData = [NSData dataWithBase64EncodedString:base64String];
+                    message.imageHash = base64String;
                     message.imageAttachment = [UIImage imageWithData:imageData];
                 }
             
@@ -687,7 +693,7 @@ static NSString * const CGCompletionModelDefaultsKey = @"c-aiModel";
 }
 
 + (BOOL)deleteConversationWithUUID:(NSString *)uuid {
-    NSString *filePath = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"%@.json", uuid]];
+    NSString *filePath = [[self documentsDirectory] stringByAppendingPathComponent:[NSString stringWithFormat:@"%@.json", uuid]];
     NSFileManager *fileManager = [NSFileManager defaultManager];
     
     if ([fileManager fileExistsAtPath:filePath]) {
@@ -706,16 +712,16 @@ static NSString * const CGCompletionModelDefaultsKey = @"c-aiModel";
 }
 
 + (BOOL)deleteAllConversations {
-    NSString *tempDirectory = NSTemporaryDirectory();
+    NSString *docsDirectory = [self documentsDirectory];
     NSFileManager *fileManager = [NSFileManager defaultManager];
     NSError *error;
     
-    NSArray *files = [fileManager contentsOfDirectoryAtPath:tempDirectory error:&error];
+    NSArray *files = [fileManager contentsOfDirectoryAtPath:docsDirectory error:&error];
     BOOL allDeleted = YES;
     
     for(NSString *file in files) {
         if([file.pathExtension isEqualToString:@"json"]) {
-            NSString *filePath = [tempDirectory stringByAppendingPathComponent:file];
+            NSString *filePath = [docsDirectory stringByAppendingPathComponent:file];
             BOOL success = [fileManager  removeItemAtPath:filePath error:&error];
             
             if(!success) {

@@ -176,6 +176,8 @@
     [self slideUpTypeView];
     [self.messages addObject:Response];
     [self.chatTableView reloadData];
+    [self saveCurrentChat:nil];
+    [NSNotificationCenter.defaultCenter postNotificationName:@"RE-CHECK CONVOS" object:nil];
     if(self.viewingPresentTime)
         [self.chatTableView setContentOffset:CGPointMake(0, self.chatTableView.contentSize.height - self.chatTableView.frame.size.height) animated:YES];
     
@@ -235,7 +237,7 @@
     [self.inputField resignFirstResponder];
     self.inputField.text = @"";
     
-    if (self.typeView.frame.origin.y == 30) {
+    if (self.typeView.frame.origin.y > -self.typeView.frame.size.height) {
         [self slideUpTypeView];
     }
     [[NSUserDefaults standardUserDefaults] setBool:NO forKey:@"aFL"];
@@ -272,8 +274,24 @@
 }
 
 
+- (UIImage *)scaledImageForUpload:(UIImage *)image maxDimension:(CGFloat)maxDimension {
+    CGSize size = image.size;
+    CGFloat longest = MAX(size.width, size.height);
+    if (longest <= maxDimension || longest <= 0.0f) {
+        return image;
+    }
+    CGFloat scale = maxDimension / longest;
+    CGSize targetSize = CGSizeMake(floorf(size.width * scale), floorf(size.height * scale));
+    UIGraphicsBeginImageContextWithOptions(targetSize, NO, 1.0f);
+    [image drawInRect:CGRectMake(0.0f, 0.0f, targetSize.width, targetSize.height)];
+    UIImage *scaled = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return scaled ?: image;
+}
+
 - (IBAction)send:(id)sender {
     NSString *trimmedText = [self.inputField.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    UIImage *attachedImage = self.attachmentImage.image;
     
     NSRegularExpression *regex = [NSRegularExpression regularExpressionWithPattern:@"\\b(draw|illustrate|generate an image|generate an|generate me an image|image of|create a picture of|show me an image of)\\b"
                                                                            options:NSRegularExpressionCaseInsensitive
@@ -283,12 +301,12 @@
     
     
     //now for ruling out
-    if (trimmedText.length == 0) {
+    if (trimmedText.length == 0 && attachedImage == nil) {
         [self.inputField resignFirstResponder];
         return;
     }
     
-    if (trimmedText.length < 3) {
+    if (trimmedText.length < 3 && attachedImage == nil) {
         [CGAPIHelper alert:@"Too short" withMessage:@"For the sake of preserving your API Credit, you should ask the AI questions that are longer than three characters."];
         return;
     }
@@ -296,8 +314,8 @@
     CGMessage *ownMessage = CGMessage.new;
     
     NSString *username = [[NSUserDefaults standardUserDefaults] objectForKey:@"username"];
-    NSString *tmpDirectory = NSTemporaryDirectory();
-    NSString *filePath = [tmpDirectory stringByAppendingPathComponent:@"avatar.png"];
+    NSString *docsDirectory = [CGAPIHelper documentsDirectory];
+    NSString *filePath = [docsDirectory stringByAppendingPathComponent:@"avatar.png"];
     UIImage *image = [UIImage imageWithContentsOfFile:filePath];
     
     ownMessage.author = (username.length >= 3) ? username : @"You";
@@ -313,17 +331,12 @@
     ownMessage.imageAttachment = nil;
     
 
-    if (self.attachmentImage.image != nil) {
-        NSData *imageData = UIImagePNGRepresentation(self.attachmentImage.image);
+    if (attachedImage != nil) {
+        UIImage *scaledImage = [self scaledImageForUpload:attachedImage maxDimension:1024.0f];
+        NSData *imageData = UIImageJPEGRepresentation(scaledImage, 0.85f);
         if (imageData) {
-            ownMessage.imageAttachment = self.attachmentImage.image;
-
-            dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-                NSString *encodedImage = [imageData base64EncodedString];
-                dispatch_async(dispatch_get_main_queue(), ^{
-                    ownMessage.imageHash = encodedImage;
-                });
-            });
+            ownMessage.imageAttachment = attachedImage;
+            ownMessage.imageHash = [imageData base64EncodedString];
         }
     }
     
@@ -336,7 +349,7 @@
     [self.messages addObject:ownMessage];
     [self.chatTableView reloadData];
     
-    if (matches > 0) {
+    if (matches > 0 && attachedImage == nil) {
         // Route to image generation API (e.g., DALL·E)
         [CGAPICommunicator createImageGenerationWithContent:trimmedText];
     } else {
@@ -492,20 +505,18 @@
 
 #pragma mark anims
 - (void)slideDownTypeView {
-    CGRect currentFrame = self.typeView.frame;
-    CGRect finalFrame = CGRectOffset(currentFrame, 0, 30);
+    CGRect finalFrame = self.typeView.frame;
+    finalFrame.origin.y = 0.0f;
     [UIView animateWithDuration:0.25 animations:^{
         self.typeView.frame = finalFrame;
-        
     }];
 }
 
 - (void)slideUpTypeView {
-    CGRect currentFrame = self.typeView.frame;
-    CGRect finalFrame = CGRectOffset(currentFrame, 0, -30);
+    CGRect finalFrame = self.typeView.frame;
+    finalFrame.origin.y = -finalFrame.size.height;
     [UIView animateWithDuration:0.25 animations:^{
         self.typeView.frame = finalFrame;
-        
     }];
 }
 

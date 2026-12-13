@@ -84,6 +84,7 @@ extern NSString * const CGDefaultOpenAIBaseURL;
 + (CGMessage*)convertImageGenerationResponse:(NSDictionary*)jsonMessage;
 + (CGMessage*)loopErrorBack:(NSString*)errorMessage;
 
++ (NSString *)documentsDirectory;
 + (NSMutableArray*)loadConversations;
 
 + (void)checkForAppUpdate;

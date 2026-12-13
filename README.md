@@ -1,9 +1,15 @@
-# ChatGPT for Legacy iOS
-## The only ChatGPT application for old iOS that you'll need.
-![siteBanner](https://chatgptlegacy.com/assets/img/banner.png)
-ChatGPT for Legacy iOS is a universal client for older versions of iOS (supporting both iPhone and iPad) that allows you to interact with the OpenAI API and compatible endpoints (such as OpenWebUI) in many ways. ChatGPT for Legacy iOS supports most things that you already know from modern chatbot apps, such as thorough text conversations with context, image analysis, web search (on OpenWebUI), and image generation. Your conversations are also always saved automatically and can always be returned to whenever you want to.
+# ChatCompletions for Legacy iOS
+## An AI chat client for older iPhone and iPad devices supporting OpenAI-compatible APIs and OpenWebUI.
 
-On iPad, the app runs natively in both portrait and landscape orientations, featuring an adaptive chat layout, popover photo picker and share sheets, and a side-by-side conversation sidebar in landscape.
+ChatCompletions for Legacy iOS (forked from ChatGPT for Legacy iOS) is a universal client for older versions of iOS (supporting both iPhone and iPad) that lets you connect to OpenAI, any OpenAI-compatible endpoint, or your own self-hosted OpenWebUI server.
+
+## Features
+- **Multi-provider support:** Switch between OpenAI (with default or custom Base URL) and OpenWebUI directly in the in-app **Settings**.
+- **Dynamic model selection:** Fetch and browse available models from your configured provider, or enter a model ID manually.
+- **Thorough conversations with context:** Full multi-turn chat history automatically saved locally on your device.
+- **Vision & image generation:** Attach photos for image analysis (automatically scaled for upload) or generate images via compatible endpoints.
+- **Web Search (OpenWebUI):** Toggle web search right from the navigation bar or Settings when using OpenWebUI.
+- **Universal iPhone & iPad UI:** Runs natively in portrait and landscape on iPad, with an adaptive chat layout, popover photo picker and share sheets, and a side-by-side conversation sidebar in landscape.
 
 # Compatibility
 
@@ -13,23 +19,22 @@ On iPad, the app runs natively in both portrait and landscape orientations, feat
 | Compatible  | 6.x  | iPhone & iPad | Full universal support |
 | Compatible  | 7.x  | iPhone & iPad | Full universal support |
 | Compatible  | 8+  | iPhone & iPad | Not optimized for iPhone 6 and 6+ |
-# How do I log in?
-Logging into ChatGPT for Legacy iOS is only possible via an API key. That API key can be obtained from https://platform.openai.com/ and depending on what you want to do, or if you're doing this for the first time it can cost money. Please read through OpenAI's API platform for more information.
+
+# How do I log in / configure a provider?
+ChatCompletions for Legacy iOS connects using an API key and server URL:
+- **OpenAI / OpenAI-compatible endpoints:** Enter an API key from [https://platform.openai.com/](https://platform.openai.com/) (or your compatible provider) and optionally customize the Base URL in **Settings**.
+- **OpenWebUI:** Open **Settings**, select **OpenWebUI**, enter your server's Base URL and API key, tap **Save & Fetch Models**, and pick your model.
 
 # Encountering issues, or need support?
-If you're encountering issues you should always take note of what happens, how you triggered it, what your iOS version is, what device type (e.g., iPhone or iPad) you're using ChatGPT for Legacy iOS on and then open a new issue on the [issues tab](https://github.com/bag-xml/ChatGPT-for-Legacy-iOS/issues).
+If you're encountering issues, note what happened, how you triggered it, your iOS version, and your device type (e.g., iPhone or iPad), then open an issue on the [issues tab](https://github.com/alberalm/ChatCompletions-for-Legacy-iOS/issues).
 
-Additionally to that, you can join the bag.xml community discord on https://discord.gg/eE3XTCEMqr. This is the project server of ChatGPT for Legacy iOS, and you can get real-time help at any time if you're having issues regarding the app or more. 
-
-# Support
-If you like the work I do you can support me on [Ko-fi](https://ko-fi.com/bagxml). It would mean the world to me and really motivate me.
 # Credits
 
 ### Contributors
-- [bag.xml](https://github.com/bag-xml) 
+- [alberalm](https://github.com/alberalm) (ChatCompletions fork: OpenWebUI, custom endpoints, Web Search, iPad support)
+- [bag.xml](https://github.com/bag-xml) (Original [ChatGPT for Legacy iOS](https://github.com/bag-xml/ChatGPT-for-Legacy-iOS))
 
 ### Libraries used
-
 - [APLSlideMenu](https://github.com/apploft/APLSlideMenu)
 - Base64
 - NSURLConnection+FoundationCompletions.m (Also Updated OpenSSL Libraries and cURL headers)

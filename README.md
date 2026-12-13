@@ -15,10 +15,10 @@ ChatCompletions for Legacy iOS (forked from ChatGPT for Legacy iOS) is a univers
 
 | Compatibility  | iOS version | Devices | Remarks |
 | ------------- | ------------- | ------------- | ------------- |
-| Incompatible  | 5.x  | iPhone & iPad | Not at release |
-| Compatible  | 6.x  | iPhone & iPad | Full universal support |
-| Compatible  | 7.x  | iPhone & iPad | Full universal support |
-| Compatible  | 8+  | iPhone & iPad | Not optimized for iPhone 6 and 6+ |
+| Incompatible  | 5.x  | iPhone & iPad | Not supported at release |
+| Compatible  | 6.x – 7.x | iPhone & iPad | Full universal support |
+| Compatible  | 8.x – 10.x | iPhone & iPad | 32-bit compatible (`armv7`/`armv7s`); not optimized for iPhone 6 and 6+ |
+| Incompatible  | 11+  | iPhone & iPad | 32-bit app only (`armv7`/`armv7s`); iOS 11+ dropped 32-bit support |
 
 # How do I log in / configure a provider?
 ChatCompletions for Legacy iOS connects using an API key and server URL:

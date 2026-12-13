@@ -24,6 +24,10 @@
 	<string>1.0.2-release</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>ChatCompletions uses the camera to take photos for image analysis.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>ChatCompletions accesses your photo library to attach images for analysis.</string>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>

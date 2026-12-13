@@ -46,6 +46,7 @@ static CGFloat kAPLSlideMenuFirstOffset = 4.0;
 @property (nonatomic, strong, readwrite) UIViewController *activeMenuViewController;
 @property (nonatomic, strong) UIView *leftSeparatorView;
 @property (nonatomic, strong) UIView *rightSeparatorView;
+@property (nonatomic, strong) UIPopoverController *sharePopoverController;
 
 @end
 
@@ -156,11 +157,33 @@ static CGFloat kAPLSlideMenuFirstOffset = 4.0;
 }
 
 - (void)showShareSheet:(NSString *)textContent {
+    if (!textContent) {
+        return;
+    }
     NSArray *itemsToShare = @[textContent];
-	UIActivityViewController *activityVC = [[UIActivityViewController alloc] initWithActivityItems:itemsToShare applicationActivities:nil];
-	[activityVC viewWillAppear:YES];
-    [self presentViewController:activityVC animated:YES completion:nil];
-    [activityVC viewWillAppear:YES];
+    UIActivityViewController *activityVC = [[UIActivityViewController alloc] initWithActivityItems:itemsToShare applicationActivities:nil];
+    if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) {
+        CGRect anchorRect = CGRectMake(self.menuAbsoluteWidth * 0.5f, CGRectGetMidY(self.view.bounds), 1.0f, 1.0f);
+        if ([activityVC respondsToSelector:NSSelectorFromString(@"popoverPresentationController")]) {
+            id popover = [activityVC valueForKey:@"popoverPresentationController"];
+            if (popover) {
+                [popover setValue:self.view forKey:@"sourceView"];
+                [popover setValue:[NSValue valueWithCGRect:anchorRect] forKey:@"sourceRect"];
+            }
+            [self presentViewController:activityVC animated:YES completion:nil];
+        } else {
+            if (self.sharePopoverController && self.sharePopoverController.isPopoverVisible) {
+                [self.sharePopoverController dismissPopoverAnimated:NO];
+            }
+            self.sharePopoverController = [[UIPopoverController alloc] initWithContentViewController:activityVC];
+            [self.sharePopoverController presentPopoverFromRect:anchorRect
+                                                         inView:self.view
+                                       permittedArrowDirections:UIPopoverArrowDirectionLeft | UIPopoverArrowDirectionAny
+                                                       animated:YES];
+        }
+    } else {
+        [self presentViewController:activityVC animated:YES completion:nil];
+    }
 }
 - (void)updateShadowPath {
     // Correct shadow size
@@ -182,10 +205,8 @@ static CGFloat kAPLSlideMenuFirstOffset = 4.0;
     return (self.contentViewController != nil) ? [[self getTopContentViewController] supportedInterfaceOrientations] : UIInterfaceOrientationMaskAll;
 }
 
-- (void)willRotateToInterfaceOrientation:(UIInterfaceOrientation)toInterfaceOrientation duration:(NSTimeInterval)duration {
-    [UIView animateWithDuration:duration animations:^{
-        [self displayMenuSideBySideIfNeededForOrientation:toInterfaceOrientation];
-    }];
+- (void)willAnimateRotationToInterfaceOrientation:(UIInterfaceOrientation)toInterfaceOrientation duration:(NSTimeInterval)duration {
+    [self displayMenuSideBySideIfNeededForOrientation:toInterfaceOrientation];
 }
 
 - (void)didRotateFromInterfaceOrientation:(UIInterfaceOrientation)fromInterfaceOrientation {
@@ -194,7 +215,15 @@ static CGFloat kAPLSlideMenuFirstOffset = 4.0;
 
 - (void)displayMenuSideBySideIfNeededForOrientation:(UIInterfaceOrientation)orientation {
     BOOL displayMenuSideBySide = (self.isShowLeftMenuInLandscape || self.isShowRightMenuInLandscape) && (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) && UIInterfaceOrientationIsLandscape(orientation);
-    
+
+    if (displayMenuSideBySide && self.isMenuViewVisible) {
+        self.menuViewVisible = NO;
+        if (self.tapOnContentViewToHideMenu) {
+            [self.contentContainerView removeGestureRecognizer:self.hideTapGestureRecognizer];
+            self.contentViewController.view.userInteractionEnabled = YES;
+        }
+    }
+
     CGFloat offsetLeft = displayMenuSideBySide && self.isShowLeftMenuInLandscape ? [self menuAbsoluteWidth] : 0.;
     CGFloat offsetRight = displayMenuSideBySide && self.isShowRightMenuInLandscape ? [self menuAbsoluteWidth] : 0.;
     CGRect frame = self.contentContainerView.frame;

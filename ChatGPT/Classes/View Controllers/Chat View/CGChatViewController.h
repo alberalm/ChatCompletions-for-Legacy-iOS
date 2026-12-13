@@ -24,7 +24,7 @@
 #import "CGAuthorTableCell.h"
 
 
-@interface CGChatViewController : UIViewController <UITableViewDataSource, UITableViewDelegate, UITextViewDelegate>
+@interface CGChatViewController : UIViewController <UITableViewDataSource, UITableViewDelegate, UITextViewDelegate, UIImagePickerControllerDelegate, UINavigationControllerDelegate, UIPopoverControllerDelegate, UIActionSheetDelegate, UIAlertViewDelegate>
 
 @property (weak, nonatomic) IBOutlet UITableView *chatTableView;
 @property (weak, nonatomic) IBOutlet UIView *typeView;
@@ -38,8 +38,8 @@
 
 @property (weak, nonatomic) IBOutlet UIBarButtonItem *sendButton;
 @property (weak, nonatomic) IBOutlet UIBarButtonItem *photoButton;
-@property (weak, nonatomic) IBOutlet UIBarButtonItem *topRightButton;
-@property (weak, nonatomic) IBOutlet UIBarButtonItem *hamburgerButton;
+@property (strong, nonatomic) IBOutlet UIBarButtonItem *topRightButton;
+@property (strong, nonatomic) IBOutlet UIBarButtonItem *hamburgerButton;
 
 @property (weak, nonatomic) IBOutlet UILabel *inputFieldPlaceholder;
 

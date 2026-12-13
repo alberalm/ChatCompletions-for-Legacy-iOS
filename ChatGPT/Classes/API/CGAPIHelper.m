@@ -576,6 +576,20 @@ static NSString * const CGCompletionModelDefaultsKey = @"c-aiModel";
     });
 }
 
++ (int)estimatedHeightForMessageContent:(NSString *)content {
+    CGRect bounds = [UIScreen mainScreen].bounds;
+    UIInterfaceOrientation orientation = [UIApplication sharedApplication].statusBarOrientation;
+    CGFloat screenWidth = UIInterfaceOrientationIsLandscape(orientation) ? MAX(bounds.size.width, bounds.size.height) : MIN(bounds.size.width, bounds.size.height);
+    if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad && UIInterfaceOrientationIsLandscape(orientation)) {
+        screenWidth = MAX(100.0f, screenWidth - 260.0f);
+    }
+    CGFloat contentWidth = MAX(100.0f, screenWidth - 93.0f);
+    CGSize textSize = [(content ?: @"") sizeWithFont:[UIFont systemFontOfSize:15]
+                                   constrainedToSize:CGSizeMake(contentWidth, MAXFLOAT)
+                                       lineBreakMode:NSLineBreakByWordWrapping];
+    return (int)MAX(69.0f, ceilf(textSize.height) + 52.0f);
+}
+
 + (NSString *)documentsDirectory {
     NSArray *paths = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES);
     return paths.firstObject ?: NSTemporaryDirectory();
@@ -650,11 +664,7 @@ static NSString * const CGCompletionModelDefaultsKey = @"c-aiModel";
             message.type = [messageDict[@"type"] intValue];
             message.content = messageDict[@"message"];
             
-            float contentWidth = UIScreen.mainScreen.bounds.size.width - 63;
-            CGSize textSize = [message.content sizeWithFont:[UIFont systemFontOfSize:15]
-                                             constrainedToSize:CGSizeMake(contentWidth, MAXFLOAT)
-                                                 lineBreakMode:NSLineBreakByWordWrapping];
-            message.contentHeight = textSize.height + 50;
+            message.contentHeight = [self estimatedHeightForMessageContent:message.content];
             
             message.author = messageDict[@"name"];
             if(message.type == 1) {
@@ -825,9 +835,7 @@ static NSString * const CGCompletionModelDefaultsKey = @"c-aiModel";
     newAssistantResponseMessage.type = 2; //AI Message is 2, user 1, errors 3
     newAssistantResponseMessage.indestructible = YES;
 
-    float contentWidth = UIScreen.mainScreen.bounds.size.width - 63;
-    CGSize textSize = [newAssistantResponseMessage.content sizeWithFont:[UIFont systemFontOfSize:15] constrainedToSize:CGSizeMake(contentWidth, MAXFLOAT) lineBreakMode:NSLineBreakByWordWrapping];
-    newAssistantResponseMessage.contentHeight = textSize.height + 50;
+    newAssistantResponseMessage.contentHeight = [self estimatedHeightForMessageContent:newAssistantResponseMessage.content];
 
     return newAssistantResponseMessage;
 }
@@ -860,9 +868,7 @@ static NSString * const CGCompletionModelDefaultsKey = @"c-aiModel";
     newAssistantResponseMessage.type = 2; //AI Message is 2, user 1, errors 3
     newAssistantResponseMessage.indestructible = YES;
 
-    float contentWidth = UIScreen.mainScreen.bounds.size.width - 63;
-    CGSize textSize = [newAssistantResponseMessage.content sizeWithFont:[UIFont systemFontOfSize:15] constrainedToSize:CGSizeMake(contentWidth, MAXFLOAT) lineBreakMode:NSLineBreakByWordWrapping];
-    newAssistantResponseMessage.contentHeight = textSize.height + 50;
+    newAssistantResponseMessage.contentHeight = [self estimatedHeightForMessageContent:newAssistantResponseMessage.content];
 
     return newAssistantResponseMessage;
 }
@@ -880,9 +886,7 @@ static NSString * const CGCompletionModelDefaultsKey = @"c-aiModel";
         newError.avatar = [UIImage imageNamed:@"defaultAssistantAvatar"];
     }
     
-    float contentWidth = UIScreen.mainScreen.bounds.size.width - 63;
-    CGSize textSize = [newError.content sizeWithFont:[UIFont systemFontOfSize:15] constrainedToSize:CGSizeMake(contentWidth, MAXFLOAT) lineBreakMode:NSLineBreakByWordWrapping];
-    newError.contentHeight = textSize.height + 50;
+    newError.contentHeight = [self estimatedHeightForMessageContent:newError.content];
     return newError;
 }
 

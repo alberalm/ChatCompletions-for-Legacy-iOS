@@ -11,9 +11,22 @@
 
 @interface CGWelcomeController ()
 
+@property (nonatomic, assign) BOOL hasAnimatedIntro;
+
 @end
 
 @implementation CGWelcomeController
+
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
+- (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)toInterfaceOrientation {
+    if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) {
+        return YES;
+    }
+    return (toInterfaceOrientation == UIInterfaceOrientationPortrait || toInterfaceOrientation == UIInterfaceOrientationPortraitUpsideDown);
+}
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
@@ -61,7 +74,7 @@
         self.realWELSlideIcon.image = [UIImage imageNamed:@"iOS7WEL"];
 
     } else {
-        [self.navigationController.navigationBar setBackgroundImage:[UIImage imageNamed:@"bar-BG"] forBarMetrics:UIBarMetricsDefault];
+        [self.navigationController.navigationBar setBackgroundImage:[[UIImage imageNamed:@"bar-BG"] resizableImageWithCapInsets:UIEdgeInsetsMake(0.0f, 1.0f, 0.0f, 1.0f)] forBarMetrics:UIBarMetricsDefault];
         self.i7sep1.hidden = YES;
         self.i7sep2.hidden = YES;
         self.i7sep3.hidden = YES;
@@ -73,6 +86,8 @@
     
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(endOOBE:) name:@"LOG-IN VALID" object:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(abruptFailure:) name:@"LOG-IN FAILURE" object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(keyboardWillShow:) name:UIKeyboardWillShowNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(keyboardWillHide:) name:UIKeyboardWillHideNotification object:nil];
 
     UIBarButtonItem *settingsButton = [[UIBarButtonItem alloc] initWithTitle:@"Settings"
                                                                        style:UIBarButtonItemStyleBordered
@@ -93,11 +108,49 @@
     [self.navigationController pushViewController:settingsVC animated:YES];
 }
 
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    [self layoutCenteredContent];
+}
+
+- (void)layoutCenteredContent {
+    CGFloat headerWidth = self.tableView.bounds.size.width;
+    if (headerWidth <= 0.0f) {
+        return;
+    }
+    CGRect mainFrame = self.mainView.frame;
+    if (fabs(mainFrame.size.width - headerWidth) > 0.5f) {
+        mainFrame.size.width = headerWidth;
+        self.mainView.frame = mainFrame;
+        self.tableView.tableHeaderView = self.mainView;
+    }
+
+    CGFloat columnWidth = self.WLBoxView.frame.size.width;
+    CGFloat columnX = floorf((headerWidth - columnWidth) * 0.5f);
+
+    CGRect boxFrame = self.WLBoxView.frame;
+    boxFrame.origin.x = columnX;
+    self.WLBoxView.frame = boxFrame;
+
+    CGRect sec1Frame = self.secondaryView1.frame;
+    sec1Frame.origin.x = columnX + 17.0f;
+    self.secondaryView1.frame = sec1Frame;
+
+    CGRect sec2Frame = self.secondaryView2.frame;
+    sec2Frame.origin.x = self.hasAnimatedIntro ? (columnX - 60.0f) : columnX;
+    self.secondaryView2.frame = sec2Frame;
+}
+
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
+    [self layoutCenteredContent];
     [self bringIntroductionInShape];
 }
 - (void)bringIntroductionInShape {
+    if (self.hasAnimatedIntro) {
+        return;
+    }
+    self.hasAnimatedIntro = YES;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         CGRect SiCurrentFrame = self.slideicon.frame;
         CGRect SiFinalFrame = CGRectOffset(SiCurrentFrame, -60, 0);
@@ -129,10 +182,34 @@
     [SVProgressHUD dismiss];
     [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"firstLaunch"];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        [self dismissModalViewControllerAnimated:YES];
+        [self dismissViewControllerAnimated:YES completion:nil];
         NSString *statusMessage = [NSString stringWithFormat:@"Logged in as %@.",[[NSUserDefaults standardUserDefaults] objectForKey:@"username"]];
         [SVProgressHUD showSuccessWithStatus:statusMessage];
     });
+}
+
+- (void)keyboardWillShow:(NSNotification *)notification {
+    CGRect keyboardFrame = [[notification.userInfo objectForKey:UIKeyboardFrameEndUserInfoKey] CGRectValue];
+    CGFloat overlap = 0.0f;
+    if (self.view.window) {
+        CGRect converted = [self.view convertRect:keyboardFrame fromView:nil];
+        if (CGRectGetMaxY(converted) >= CGRectGetMaxY(self.view.bounds) - 1.0f) {
+            overlap = MAX(0.0f, CGRectGetMaxY(self.view.bounds) - CGRectGetMinY(converted));
+        }
+    } else {
+        overlap = keyboardFrame.size.height;
+    }
+    UIEdgeInsets insets = self.tableView.contentInset;
+    insets.bottom = overlap;
+    self.tableView.contentInset = insets;
+    self.tableView.scrollIndicatorInsets = insets;
+}
+
+- (void)keyboardWillHide:(NSNotification *)notification {
+    UIEdgeInsets insets = self.tableView.contentInset;
+    insets.bottom = 0.0f;
+    self.tableView.contentInset = insets;
+    self.tableView.scrollIndicatorInsets = insets;
 }
 
 - (void)abruptFailure:(NSNotification *)notification {

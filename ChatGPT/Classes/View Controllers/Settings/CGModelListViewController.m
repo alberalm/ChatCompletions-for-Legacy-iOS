@@ -34,6 +34,13 @@ static const NSInteger CGManualModelAlertTag = 201;
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
+- (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)toInterfaceOrientation {
+    if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) {
+        return YES;
+    }
+    return (toInterfaceOrientation == UIInterfaceOrientationPortrait || toInterfaceOrientation == UIInterfaceOrientationPortraitUpsideDown);
+}
+
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     if (!VERSION_MIN(@"7.0")) {
@@ -68,6 +75,7 @@ static const NSInteger CGManualModelAlertTag = 201;
     self.navigationItem.rightBarButtonItem = self.refreshButtonItem;
 
     self.searchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, 44.0f)];
+    self.searchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     self.searchBar.delegate = self;
     self.searchBar.placeholder = @"Filter models...";
     self.searchBar.autocorrectionType = UITextAutocorrectionTypeNo;

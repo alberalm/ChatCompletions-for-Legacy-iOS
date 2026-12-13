@@ -14,6 +14,17 @@
 
 @implementation CGSidebarController
 
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
+- (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)toInterfaceOrientation {
+    if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) {
+        return YES;
+    }
+    return (toInterfaceOrientation == UIInterfaceOrientationPortrait || toInterfaceOrientation == UIInterfaceOrientationPortraitUpsideDown);
+}
+
 - (void)viewDidLoad {
     [super viewDidLoad];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(recheckandReload:) name:@"RE-CHECK CONVOS" object:nil];
@@ -165,10 +176,13 @@
     }
     
     UIView *headerView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, tableView.frame.size.width, 28)];
+    headerView.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     UIImageView *backgroundImageView = [[UIImageView alloc] initWithFrame:headerView.bounds];
+    backgroundImageView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     backgroundImageView.contentMode = UIViewContentModeScaleToFill;
     
     UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(10, 5, tableView.frame.size.width - 20, 18)];
+    label.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     label.textColor = [UIColor colorWithRed:158.0/255.0 green:159.0/255.0 blue:159.0/255.0 alpha:1.0];
     
     if (VERSION_MIN(@"7.0")) {
@@ -282,7 +296,7 @@
         UINavigationController *navigationController = (UINavigationController *)self.slideMenuController.contentViewController;
         CGChatViewController *contentViewController = navigationController.viewControllers.firstObject;
         if ([contentViewController isKindOfClass:[CGChatViewController class]]) {
-            
+            [navigationController popToRootViewControllerAnimated:YES];
             [contentViewController.navigationItem setTitle:@"Chat"];
             [contentViewController startNewConversation];
             [contentViewController setViewingPresentTime:true];
@@ -298,7 +312,7 @@
     UINavigationController *navigationController = (UINavigationController *)self.slideMenuController.contentViewController;
     CGChatViewController *contentViewController = navigationController.viewControllers.firstObject;
     if ([contentViewController isKindOfClass:[CGChatViewController class]]) {
-        
+        [navigationController popToRootViewControllerAnimated:YES];
         [contentViewController.navigationItem setTitle:conversation.title];
         [contentViewController loadChat:conversation.messages withUUID:conversation.uuid];
         [contentViewController setViewingPresentTime:true];

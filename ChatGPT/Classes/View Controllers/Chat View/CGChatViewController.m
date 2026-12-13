@@ -13,6 +13,8 @@
 
 @property (nonatomic, strong) UIBarButtonItem *webSearchBarButtonItem;
 @property (nonatomic, strong) UIButton *webSearchPillButton;
+@property (nonatomic, assign) CGFloat lastChatTableWidth;
+@property (nonatomic, assign) CGFloat currentKeyboardHeight;
 
 @end
 
@@ -34,6 +36,27 @@
         [self.navigationController.navigationBar setTitleTextAttributes:titleTextAttributes];
     }
     [self updateNavigationBarButtons];
+    [self updateLeftNavigationItemForOrientation:[UIApplication sharedApplication].statusBarOrientation];
+}
+
+- (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)toInterfaceOrientation {
+    if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) {
+        return YES;
+    }
+    return (toInterfaceOrientation == UIInterfaceOrientationPortrait || toInterfaceOrientation == UIInterfaceOrientationPortraitUpsideDown);
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    [self layoutToolbarInputView];
+    [self layoutChatViewsForCurrentBounds];
+}
+
+- (void)willAnimateRotationToInterfaceOrientation:(UIInterfaceOrientation)toInterfaceOrientation duration:(NSTimeInterval)duration {
+    [super willAnimateRotationToInterfaceOrientation:toInterfaceOrientation duration:duration];
+    [self updateLeftNavigationItemForOrientation:toInterfaceOrientation];
+    [self layoutToolbarInputView];
+    [self layoutChatViewsForCurrentBounds];
 }
 
 - (void)viewDidLoad
@@ -53,10 +76,19 @@
     self.slideMenuController.bouncing = YES;
     self.slideMenuController.gestureSupport = APLSlideMenuGestureSupportDrag;
     self.slideMenuController.separatorColor = [UIColor grayColor];
+    if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) {
+        self.slideMenuController.showLeftMenuInLandscape = YES;
+    }
     
     self.chatTableView.delegate = self;
     self.chatTableView.dataSource = self;
+    [self.chatTableView registerNib:[UINib nibWithNibName:@"CGChatTableCell" bundle:nil] forCellReuseIdentifier:@"Message Cell"];
+    [self.chatTableView registerNib:[UINib nibWithNibName:@"CGAuthorChatTableCell" bundle:nil] forCellReuseIdentifier:@"Author Cell"];
+    [self.chatTableView registerNib:[UINib nibWithNibName:@"CGImageAttachment" bundle:nil] forCellReuseIdentifier:@"Image Cell"];
+    [self.chatTableView registerNib:[UINib nibWithNibName:@"CGAImageAttachment" bundle:nil] forCellReuseIdentifier:@"AImage Cell"];
     self.messages = [NSMutableArray array];
+    self.viewingPresentTime = YES;
+    self.currentKeyboardHeight = 0.0f;
 
     bool firstLaunch = [[NSUserDefaults standardUserDefaults] boolForKey:@"firstLaunch"];
     if(firstLaunch == NO) {
@@ -85,7 +117,7 @@
     if(VERSION_MIN(@"7.0")) {
         self.chatTableView.backgroundColor = [UIColor colorWithWhite:0.98 alpha:1.0];
             [[self.inputView layer] setCornerRadius:7.25f];
-        self.IVOverlayImage.image = [UIImage imageNamed:@"iOS7InputOverlay"];
+        self.IVOverlayImage.image = [[UIImage imageNamed:@"iOS7InputOverlay"] resizableImageWithCapInsets:UIEdgeInsetsMake(0.0f, 15.0f, 0.0f, 15.0f)];
         self.inputFieldPlaceholder.textColor = [UIColor colorWithRed:174/255.0 green:174/255.0 blue:174/255.0 alpha:1.0];
         self.inputField.textColor = [UIColor colorWithRed:0/255.0 green:0/255.0 blue:0/255.0 alpha:1.0];
         [self.sendButton setImage:nil];
@@ -104,7 +136,8 @@
 
     } else {
         //[self.hamburgerButton setImage:[[UIImage imageNamed:@"IOS7HamburgerGlyph.png"] imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal]];
-        [self.navigationController.navigationBar setBackgroundImage:[UIImage imageNamed:@"bar-BG"] forBarMetrics:UIBarMetricsDefault];
+        [self.navigationController.navigationBar setBackgroundImage:[[UIImage imageNamed:@"bar-BG"] resizableImageWithCapInsets:UIEdgeInsetsMake(0.0f, 1.0f, 0.0f, 1.0f)] forBarMetrics:UIBarMetricsDefault];
+        self.IVOverlayImage.image = [[UIImage imageNamed:@"inputOverlay"] resizableImageWithCapInsets:UIEdgeInsetsMake(0.0f, 15.0f, 0.0f, 15.0f)];
         [self.sendButton setBackgroundImage:[UIImage imageNamed:@"SendBarButton"] forState:UIControlStateNormal barMetrics:UIBarMetricsDefault];
         [self.sendButton setBackgroundImage:[UIImage imageNamed:@"SendBarButtonPressed"] forState:UIControlStateSelected barMetrics:UIBarMetricsDefault];
         
@@ -116,13 +149,68 @@
         
         [self.photoButton setBackgroundImage:[UIImage imageNamed:@"BarButton"] forState:UIControlStateNormal barMetrics:UIBarMetricsDefault];
         [self.photoButton setBackgroundImage:[UIImage imageNamed:@"BarButtonPressed"] forState:UIControlStateSelected barMetrics:UIBarMetricsDefault];
-        [self.toolbar setBackgroundImage:[UIImage imageNamed:@"bar-BG"] forToolbarPosition:UIToolbarPositionAny barMetrics:UIBarMetricsDefault];
+        [self.toolbar setBackgroundImage:[[UIImage imageNamed:@"bar-BG"] resizableImageWithCapInsets:UIEdgeInsetsMake(0.0f, 1.0f, 0.0f, 1.0f)] forToolbarPosition:UIToolbarPositionAny barMetrics:UIBarMetricsDefault];
         [[self.inputView layer] setCornerRadius:14.5f];
     }
 
     self.inputFieldPlaceholder.hidden = NO;
     [self setupWebSearchButton];
     [self updateNavigationBarButtons];
+    [self updateLeftNavigationItemForOrientation:[UIApplication sharedApplication].statusBarOrientation];
+}
+
+- (void)updateLeftNavigationItemForOrientation:(UIInterfaceOrientation)orientation {
+    BOOL hideHamburger = (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad &&
+                          self.slideMenuController.isShowLeftMenuInLandscape &&
+                          UIInterfaceOrientationIsLandscape(orientation));
+    self.navigationItem.leftBarButtonItem = hideHamburger ? nil : self.hamburgerButton;
+}
+
+- (void)layoutToolbarInputView {
+    CGFloat toolbarWidth = self.toolbar.bounds.size.width;
+    if (toolbarWidth <= 0.0f || !self.inputView) {
+        return;
+    }
+    CGFloat targetWidth = MAX(206.0f, toolbarWidth - 114.0f);
+    CGRect frame = self.inputView.frame;
+    if (fabs(frame.size.width - targetWidth) > 0.5f) {
+        frame.size.width = targetWidth;
+        self.inputView.frame = frame;
+        [self.toolbar setNeedsLayout];
+    }
+}
+
+- (void)layoutChatViewsForCurrentBounds {
+    CGFloat toolbarHeight = self.toolbar.frame.size.height;
+    CGFloat availableHeight = MAX(0.0f, self.view.bounds.size.height - self.currentKeyboardHeight - toolbarHeight);
+
+    CGRect tableFrame = self.chatTableView.frame;
+    if (fabs(tableFrame.origin.y) > 0.5f ||
+        fabs(tableFrame.size.width - self.view.bounds.size.width) > 0.5f ||
+        fabs(tableFrame.size.height - availableHeight) > 0.5f) {
+        tableFrame.origin.y = 0.0f;
+        tableFrame.size.width = self.view.bounds.size.width;
+        tableFrame.size.height = availableHeight;
+        self.chatTableView.frame = tableFrame;
+    }
+
+    CGRect toolbarFrame = self.toolbar.frame;
+    if (fabs(toolbarFrame.origin.y - availableHeight) > 0.5f ||
+        fabs(toolbarFrame.size.width - self.view.bounds.size.width) > 0.5f) {
+        toolbarFrame.origin.y = availableHeight;
+        toolbarFrame.size.width = self.view.bounds.size.width;
+        self.toolbar.frame = toolbarFrame;
+    }
+
+    if (fabs(self.lastChatTableWidth - self.chatTableView.bounds.size.width) > 0.5f) {
+        self.lastChatTableWidth = self.chatTableView.bounds.size.width;
+        [self.chatTableView reloadData];
+    }
+}
+
+- (void)scrollToBottomAnimated:(BOOL)animated {
+    CGFloat maxOffsetY = MAX(0.0f, self.chatTableView.contentSize.height - self.chatTableView.bounds.size.height);
+    [self.chatTableView setContentOffset:CGPointMake(0.0f, maxOffsetY) animated:animated];
 }
 
 - (void)setupWebSearchButton {
@@ -179,7 +267,7 @@
     [self saveCurrentChat:nil];
     [NSNotificationCenter.defaultCenter postNotificationName:@"RE-CHECK CONVOS" object:nil];
     if(self.viewingPresentTime)
-        [self.chatTableView setContentOffset:CGPointMake(0, self.chatTableView.contentSize.height - self.chatTableView.frame.size.height) animated:YES];
+        [self scrollToBottomAnimated:YES];
     
     if (self.messages.count >= 5 && self.messages.count <= 17) {
         if(self.done == NO)
@@ -220,13 +308,16 @@
 }
 
 - (void)tappedImage:(UITapGestureRecognizer *)gesture {
-    UIView *tappedView = gesture.view; // totalThumbView
-    UIView *cellView = VERSION_MIN(@"7.0") ? tappedView.superview.superview.superview : tappedView.superview.superview;
-    CGImageAttachment *cell = (CGImageAttachment *)cellView;
-    UIImage *selectedImage = cell.thumbnail.image;
-    if (selectedImage) {
-        self.selectedImage = selectedImage;
-        [self performSegueWithIdentifier:@"to Viewer" sender:self];
+    UIView *view = gesture.view;
+    while (view && ![view isKindOfClass:[UITableViewCell class]]) {
+        view = view.superview;
+    }
+    if ([view respondsToSelector:@selector(thumbnail)]) {
+        UIImage *selectedImage = [(CGImageAttachment *)view thumbnail].image;
+        if (selectedImage) {
+            self.selectedImage = selectedImage;
+            [self performSegueWithIdentifier:@"to Viewer" sender:self];
+        }
     }
 }
 
@@ -248,6 +339,7 @@
    
     [self setCurrentConversationUniqueID:nil];
     self.messages = NSMutableArray.new;
+    self.viewingPresentTime = YES;
     [self.chatTableView reloadData];
     self.done = NO;
 }
@@ -340,11 +432,7 @@
         }
     }
     
-    float contentWidth = UIScreen.mainScreen.bounds.size.width - 63;
-    CGSize textSize = [ownMessage.content sizeWithFont:[UIFont systemFontOfSize:15]
-                                     constrainedToSize:CGSizeMake(contentWidth, MAXFLOAT)
-                                         lineBreakMode:NSLineBreakByWordWrapping];
-    ownMessage.contentHeight = textSize.height + 50;
+    ownMessage.contentHeight = (int)[self heightForMessage:ownMessage inTableView:self.chatTableView];
     
     [self.messages addObject:ownMessage];
     [self.chatTableView reloadData];
@@ -363,49 +451,71 @@
     self.attachmentImage.image = nil;
     
     if (self.viewingPresentTime) {
-        [self.chatTableView setContentOffset:CGPointMake(0, self.chatTableView.contentSize.height - self.chatTableView.frame.size.height) animated:YES];
+        [self scrollToBottomAnimated:YES];
     }
 }
 
 
-- (IBAction)camera:(id)sender {
-    [self.inputField resignFirstResponder];
-    if ([UIDevice currentDevice].userInterfaceIdiom == UIUserInterfaceIdiomPad) {
-        // iPad-specific implementation using UIPopoverController
-        if ([UIImagePickerController isSourceTypeAvailable:UIImagePickerControllerSourceTypePhotoLibrary]) {
-            UIImagePickerController *picker = UIImagePickerController.new;
-            picker.sourceType = UIImagePickerControllerSourceTypePhotoLibrary;
-            picker.delegate = self;
-            
-            // Initialize UIPopoverController
-            UIPopoverController *popoverController = [[UIPopoverController alloc] initWithContentViewController:picker];
-            self.imagePopoverController = popoverController;
-            
-            if ([sender isKindOfClass:[UIBarButtonItem class]]) {
-                // Use the bar button item's view for popover presentation
-                UIBarButtonItem *barButtonItem = (UIBarButtonItem *)sender;
-                [popoverController presentPopoverFromBarButtonItem:barButtonItem
-                                          permittedArrowDirections:UIPopoverArrowDirectionAny
-                                                          animated:YES];
-            }
+- (void)presentPhotoLibraryPickerFromBarButtonItem:(UIBarButtonItem *)barButtonItem {
+    if (![UIImagePickerController isSourceTypeAvailable:UIImagePickerControllerSourceTypePhotoLibrary]) {
+        return;
+    }
+    UIImagePickerController *picker = [[UIImagePickerController alloc] init];
+    picker.sourceType = UIImagePickerControllerSourceTypePhotoLibrary;
+    picker.delegate = self;
+
+    if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) {
+        if (self.imagePopoverController && self.imagePopoverController.isPopoverVisible) {
+            [self.imagePopoverController dismissPopoverAnimated:NO];
+        }
+        UIPopoverController *popoverController = [[UIPopoverController alloc] initWithContentViewController:picker];
+        popoverController.delegate = self;
+        self.imagePopoverController = popoverController;
+        UIBarButtonItem *anchorItem = [barButtonItem isKindOfClass:[UIBarButtonItem class]] ? barButtonItem : self.photoButton;
+        if (anchorItem) {
+            [popoverController presentPopoverFromBarButtonItem:anchorItem
+                                      permittedArrowDirections:UIPopoverArrowDirectionAny
+                                                      animated:YES];
+        } else {
+            [popoverController presentPopoverFromRect:self.toolbar.frame
+                                               inView:self.view
+                             permittedArrowDirections:UIPopoverArrowDirectionAny
+                                             animated:YES];
         }
     } else {
-        if ([UIImagePickerController isSourceTypeAvailable:UIImagePickerControllerSourceTypeCamera]) {
-            UIActionSheet *imageSourceActionSheet = [[UIActionSheet alloc] initWithTitle:nil
-                                                                                delegate:self
-                                                                       cancelButtonTitle:@"Cancel"
-                                                                  destructiveButtonTitle:nil
-                                                                       otherButtonTitles:@"Take Photo or Video", @"Choose Existing", nil];
-            [imageSourceActionSheet setTag:1];
-            [imageSourceActionSheet showInView:self.view];
+        [self presentViewController:picker animated:YES completion:nil];
+    }
+}
+
+- (IBAction)camera:(id)sender {
+    [self.inputField resignFirstResponder];
+    if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad &&
+        self.imagePopoverController &&
+        self.imagePopoverController.isPopoverVisible) {
+        [self.imagePopoverController dismissPopoverAnimated:YES];
+        self.imagePopoverController = nil;
+        return;
+    }
+
+    if ([UIImagePickerController isSourceTypeAvailable:UIImagePickerControllerSourceTypeCamera]) {
+        UIActionSheet *imageSourceActionSheet = [[UIActionSheet alloc] initWithTitle:nil
+                                                                            delegate:self
+                                                                   cancelButtonTitle:@"Cancel"
+                                                              destructiveButtonTitle:nil
+                                                                   otherButtonTitles:@"Take Photo or Video", @"Choose Existing", nil];
+        [imageSourceActionSheet setTag:1];
+        if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) {
+            UIBarButtonItem *anchorItem = [sender isKindOfClass:[UIBarButtonItem class]] ? (UIBarButtonItem *)sender : self.photoButton;
+            if (anchorItem) {
+                [imageSourceActionSheet showFromBarButtonItem:anchorItem animated:YES];
+            } else {
+                [imageSourceActionSheet showInView:self.view];
+            }
         } else {
-            // Camera is not supported, use photo library
-            UIImagePickerController *picker = UIImagePickerController.new;
-            picker.sourceType = UIImagePickerControllerSourceTypePhotoLibrary;
-            picker.delegate = self;
-            
-            [self presentViewController:picker animated:YES completion:nil];
+            [imageSourceActionSheet showInView:self.view];
         }
+    } else {
+        [self presentPhotoLibraryPickerFromBarButtonItem:[sender isKindOfClass:[UIBarButtonItem class]] ? (UIBarButtonItem *)sender : self.photoButton];
     }
 }
 
@@ -424,30 +534,40 @@
 
 - (void)actionSheet:(UIActionSheet *)popup clickedButtonAtIndex:(NSInteger)buttonIndex {
     if ([popup tag] == 1) { // Image Source selection
-        UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-        picker.delegate = (id)self;
-        picker.sourceType = UIImagePickerControllerSourceTypePhotoLibrary;
-        
         if (buttonIndex == 0) {
             if ([UIImagePickerController isSourceTypeAvailable:UIImagePickerControllerSourceTypeCamera]) {
+                UIImagePickerController *picker = [[UIImagePickerController alloc] init];
+                picker.delegate = self;
                 picker.sourceType = UIImagePickerControllerSourceTypeCamera;
-            } else {
-                return;
+                [self presentViewController:picker animated:YES completion:nil];
             }
         } else if (buttonIndex == 1) {
-            picker.sourceType = UIImagePickerControllerSourceTypePhotoLibrary;
-        } else {
-            return;
+            [self presentPhotoLibraryPickerFromBarButtonItem:self.photoButton];
         }
-        
-        [self presentViewController:picker animated:YES completion:nil];
     }
 }
 
+- (void)dismissActiveImagePicker:(UIImagePickerController *)picker {
+    if (self.imagePopoverController) {
+        [self.imagePopoverController dismissPopoverAnimated:YES];
+        self.imagePopoverController = nil;
+    } else {
+        [picker dismissViewControllerAnimated:YES completion:nil];
+    }
+}
+
+- (void)popoverControllerDidDismissPopover:(UIPopoverController *)popoverController {
+    if (popoverController == self.imagePopoverController) {
+        self.imagePopoverController = nil;
+    }
+}
+
+- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
+    [self dismissActiveImagePicker:picker];
+}
+
 - (void)imagePickerController:(UIImagePickerController *)picker didFinishPickingMediaWithInfo:(NSDictionary *)info {
-    [picker dismissModalViewControllerAnimated:YES];
-    [self.imagePopoverController dismissPopoverAnimated:YES];
-    self.imagePopoverController = nil;
+    [self dismissActiveImagePicker:picker];
     
     UIImage* originalImage = [info objectForKey:UIImagePickerControllerEditedImage];
     if (!originalImage) originalImage = [info objectForKey:UIImagePickerControllerOriginalImage];
@@ -570,6 +690,19 @@
     return rowCount;
 }
 
+- (CGFloat)heightForMessage:(CGMessage *)message inTableView:(UITableView *)tableView {
+    CGFloat tableWidth = tableView.bounds.size.width;
+    if (tableWidth <= 0.0f) {
+        tableWidth = self.view.bounds.size.width;
+    }
+    CGFloat contentWidth = MAX(100.0f, tableWidth - 93.0f);
+    NSString *text = message.content ?: @"";
+    CGSize textSize = [text sizeWithFont:[UIFont systemFontOfSize:15.0f]
+                       constrainedToSize:CGSizeMake(contentWidth, MAXFLOAT)
+                           lineBreakMode:NSLineBreakByWordWrapping];
+    return MAX(69.0f, ceilf(textSize.height) + 52.0f);
+}
+
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     NSInteger messageIndex = 0;
     
@@ -578,8 +711,12 @@
         
         if (indexPath.row == messageIndex) {
             if (message.type == 2) {
-                [tableView registerNib:[UINib nibWithNibName:@"CGChatTableCell" bundle:nil] forCellReuseIdentifier:@"Message Cell"];
                 CGChatTableCell* cell = [tableView dequeueReusableCellWithIdentifier:@"Message Cell"];
+                CGRect cellFrame = cell.frame;
+                cellFrame.size.width = tableView.bounds.size.width;
+                cellFrame.size.height = [self heightForMessage:message inTableView:tableView];
+                cell.frame = cellFrame;
+                [cell layoutIfNeeded];
 
                 [cell.authorLabel setText:message.author];
 
@@ -606,8 +743,12 @@
                 cell.separator.hidden = (indexPath.row == 0);
                 return cell;
             } else if (message.type == 1) {
-                [tableView registerNib:[UINib nibWithNibName:@"CGAuthorChatTableCell" bundle:nil] forCellReuseIdentifier:@"Author Cell"];
                 CGAuthorTableCell* cell = [tableView dequeueReusableCellWithIdentifier:@"Author Cell"];
+                CGRect cellFrame = cell.frame;
+                cellFrame.size.width = tableView.bounds.size.width;
+                cellFrame.size.height = [self heightForMessage:message inTableView:tableView];
+                cell.frame = cellFrame;
+                [cell layoutIfNeeded];
                 [cell.authorLabel setText:message.author];
                 
                 [cell.contentTextView setText:message.content];
@@ -640,7 +781,6 @@
         if (message.imageAttachment != nil) {
             if (indexPath.row == messageIndex) {
                 if(message.type == 1) {
-                    [tableView registerNib:[UINib nibWithNibName:@"CGImageAttachment" bundle:nil] forCellReuseIdentifier:@"Image Cell"];
                     CGImageAttachment *imageCell = [tableView dequeueReusableCellWithIdentifier:@"Image Cell"];
                     imageCell.thumbnail.layer.cornerRadius = 10;
                     imageCell.thumbnail.layer.masksToBounds = YES;
@@ -652,14 +792,15 @@
                     }
                     
                     [imageCell.thumbnail setImage:message.imageAttachment];
-                    UITapGestureRecognizer *singleTap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tappedImage:)];
-                    singleTap.numberOfTapsRequired = 1;
                     imageCell.totalThumbView.userInteractionEnabled = YES;
                     [imageCell.contentView setBackgroundColor:[UIColor colorWithWhite:0.98 alpha:1.0]];
-                    [imageCell.totalThumbView addGestureRecognizer:singleTap];
+                    if (imageCell.totalThumbView.gestureRecognizers.count == 0) {
+                        UITapGestureRecognizer *singleTap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tappedImage:)];
+                        singleTap.numberOfTapsRequired = 1;
+                        [imageCell.totalThumbView addGestureRecognizer:singleTap];
+                    }
                     return imageCell;
                 } else if(message.type == 2) {
-                    [tableView registerNib:[UINib nibWithNibName:@"CGAImageAttachment" bundle:nil] forCellReuseIdentifier:@"AImage Cell"];
                     CGAImageAttachment *imageCell = [tableView dequeueReusableCellWithIdentifier:@"AImage Cell"];
                     
                     
@@ -673,11 +814,12 @@
                     [imageCell.contentView setBackgroundColor:[UIColor colorWithWhite:0.96 alpha:1.0]];
                     [imageCell.thumbnail setImage:message.imageAttachment];
                     
-                    UITapGestureRecognizer *singleTap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tappedImage:)];
-                    singleTap.numberOfTapsRequired = 1;
                     imageCell.totalThumbView.userInteractionEnabled = YES;
-                    
-                    [imageCell.totalThumbView addGestureRecognizer:singleTap];
+                    if (imageCell.totalThumbView.gestureRecognizers.count == 0) {
+                        UITapGestureRecognizer *singleTap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tappedImage:)];
+                        singleTap.numberOfTapsRequired = 1;
+                        [imageCell.totalThumbView addGestureRecognizer:singleTap];
+                    }
                     return imageCell;
                 }
             }
@@ -698,7 +840,7 @@
     
     for (CGMessage *message in self.messages) {
         if (indexPath.row == messageIndex) {
-            return message.contentHeight; // Height for text messages
+            return [self heightForMessage:message inTableView:tableView];
         }
         messageIndex++;
         
@@ -717,7 +859,18 @@
 #pragma mark keyboard
 - (void)keyboardWillShow:(NSNotification *)notification {
 	if(self.notTheAlert == NO) {
-        int keyboardHeight = [[notification.userInfo objectForKey:UIKeyboardFrameEndUserInfoKey] CGRectValue].size.height;
+        CGRect keyboardFrame = [[notification.userInfo objectForKey:UIKeyboardFrameEndUserInfoKey] CGRectValue];
+        CGFloat keyboardOverlap = 0.0f;
+        if (self.view.window) {
+            CGRect convertedFrame = [self.view convertRect:keyboardFrame fromView:nil];
+            if (CGRectGetMaxY(convertedFrame) >= CGRectGetMaxY(self.view.bounds) - 1.0f) {
+                keyboardOverlap = MAX(0.0f, CGRectGetMaxY(self.view.bounds) - CGRectGetMinY(convertedFrame));
+            }
+        } else {
+            keyboardOverlap = keyboardFrame.size.height;
+        }
+        self.currentKeyboardHeight = keyboardOverlap;
+
         float keyboardAnimationDuration = [[notification.userInfo objectForKey:UIKeyboardAnimationDurationUserInfoKey] floatValue];
         int keyboardAnimationCurve = [[notification.userInfo objectForKey: UIKeyboardAnimationCurveUserInfoKey] integerValue];
         
@@ -725,18 +878,18 @@
         [UIView setAnimationDuration:keyboardAnimationDuration];
         [UIView setAnimationCurve:keyboardAnimationCurve];
         [UIView setAnimationBeginsFromCurrentState:YES];
-        [self.chatTableView setHeight:self.view.height - keyboardHeight - self.toolbar.height];
-        [self.toolbar setY:self.view.height - keyboardHeight - self.toolbar.height];
+        [self.chatTableView setHeight:MAX(0.0f, self.view.height - keyboardOverlap - self.toolbar.height)];
+        [self.toolbar setY:MAX(0.0f, self.view.height - keyboardOverlap - self.toolbar.height)];
         [UIView commitAnimations];
         
         if(self.viewingPresentTime)
-            [self.chatTableView setContentOffset:CGPointMake(0, self.chatTableView.contentSize.height - self.chatTableView.frame.size.height) animated:NO];
+            [self scrollToBottomAnimated:NO];
     }
 }
 
 
 - (void)keyboardWillHide:(NSNotification *)notification {
-	
+	self.currentKeyboardHeight = 0.0f;
 	float keyboardAnimationDuration = [[notification.userInfo objectForKey:UIKeyboardAnimationDurationUserInfoKey] floatValue];
 	int keyboardAnimationCurve = [[notification.userInfo objectForKey: UIKeyboardAnimationCurveUserInfoKey] integerValue];
 	
@@ -774,10 +927,8 @@
             selectedImage = self.selectedImage;
         }
 		if ([imageViewController isKindOfClass:CGImageViewController.class]){
-			dispatch_async(dispatch_get_main_queue(), ^{
-				[imageViewController.imageView setImage:selectedImage];
-                self.selectedImage = nil;
-			});
+            imageViewController.imageToDisplay = selectedImage;
+            self.selectedImage = nil;
 		}
 	}
 }

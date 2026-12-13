@@ -32,6 +32,13 @@ static const NSInteger CGImageModelAlertTag = 301;
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
+- (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)toInterfaceOrientation {
+    if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) {
+        return YES;
+    }
+    return (toInterfaceOrientation == UIInterfaceOrientationPortrait || toInterfaceOrientation == UIInterfaceOrientationPortraitUpsideDown);
+}
+
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @"Settings";
@@ -261,6 +268,7 @@ static const NSInteger CGImageModelAlertTag = 301;
                 cell.selectionStyle = UITableViewCellSelectionStyleNone;
 
                 UILabel *titleLabel = [[UILabel alloc] initWithFrame:CGRectMake(15.0f, 7.0f, 82.0f, 30.0f)];
+                titleLabel.autoresizingMask = UIViewAutoresizingFlexibleRightMargin;
                 titleLabel.font = [UIFont boldSystemFontOfSize:15.0f];
                 titleLabel.textColor = [UIColor darkTextColor];
                 titleLabel.backgroundColor = [UIColor clearColor];

@@ -30,6 +30,7 @@ typedef NS_ENUM(NSInteger, CGAPIEndpointType) {
 
 extern NSString * const CGModelsDidUpdateNotification;
 extern NSString * const CGProviderDidChangeNotification;
+extern NSString * const CGWebSearchDidChangeNotification;
 extern NSString * const CGDefaultOpenAIBaseURL;
 
 //User settable params
@@ -65,6 +66,10 @@ extern NSString * const CGDefaultOpenAIBaseURL;
 
 + (NSString *)selectedModelForProvider:(CGAPIProviderType)provider;
 + (void)setSelectedModel:(NSString *)modelId forProvider:(CGAPIProviderType)provider;
+
++ (BOOL)isOpenWebUIWebSearchEnabled;
++ (void)setOpenWebUIWebSearchEnabled:(BOOL)enabled;
++ (BOOL)shouldEnableWebSearchForCurrentProvider;
 
 + (NSURL *)endpointURLForType:(CGAPIEndpointType)endpointType provider:(CGAPIProviderType)provider;
 + (BOOL)hasValidConfigurationForProvider:(CGAPIProviderType)provider missingReason:(NSString **)missingReason;

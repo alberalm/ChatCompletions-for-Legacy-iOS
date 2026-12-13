@@ -99,6 +99,16 @@
 			<string>PSTextFieldSpecifier</string>
 		</dict>
 		<dict>
+			<key>DefaultValue</key>
+			<false/>
+			<key>Key</key>
+			<string>openwebuiWebSearch</string>
+			<key>Title</key>
+			<string>Web Search</string>
+			<key>Type</key>
+			<string>PSToggleSwitchSpecifier</string>
+		</dict>
+		<dict>
 			<key>FooterText</key>
 			<string>Here you can choose the model you&apos;d like to use for chat completions or image generation.</string>
 			<key>Type</key>

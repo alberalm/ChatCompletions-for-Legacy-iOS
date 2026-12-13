@@ -140,10 +140,13 @@
             [messagesArray addObject:messageDict];
         }
 
-        NSDictionary *body = @{
+        NSMutableDictionary *body = [NSMutableDictionary dictionaryWithDictionary:@{
             @"model": model,
             @"messages": messagesArray
-        };
+        }];
+        if ([CGAPIHelper shouldEnableWebSearchForCurrentProvider]) {
+            body[@"features"] = @{@"web_search": @YES};
+        }
 
         NSURL *chatCompletionEndpoint = [CGAPIHelper endpointURLForType:CGAPIEndpointChatCompletions provider:provider];
         NSString *key = [CGAPIHelper apiKeyForProvider:provider];

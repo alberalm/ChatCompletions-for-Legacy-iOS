@@ -11,11 +11,19 @@
 
 @interface CGChatViewController ()
 
+@property (nonatomic, strong) UIBarButtonItem *webSearchBarButtonItem;
+@property (nonatomic, strong) UIButton *webSearchPillButton;
+
 @end
 
 @implementation CGChatViewController
 
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
 - (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
     if(VERSION_MIN(@"7.0")) {
     } else {
         NSDictionary *titleTextAttributes = @{
@@ -25,6 +33,7 @@
                                               };
         [self.navigationController.navigationBar setTitleTextAttributes:titleTextAttributes];
     }
+    [self updateNavigationBarButtons];
 }
 
 - (void)viewDidLoad
@@ -39,6 +48,8 @@
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(saveCurrentChat:) name:@"SAVE CHAT" object:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(retrieveUserThings:) name:@"KEY IS VALID" object:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(cancelLoad) name:@"CANCEL LOAD" object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(updateNavigationBarButtons) name:CGProviderDidChangeNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(updateNavigationBarButtons) name:CGWebSearchDidChangeNotification object:nil];
     self.slideMenuController.bouncing = YES;
     self.slideMenuController.gestureSupport = APLSlideMenuGestureSupportDrag;
     self.slideMenuController.separatorColor = [UIColor grayColor];
@@ -110,6 +121,54 @@
     }
 
     self.inputFieldPlaceholder.hidden = NO;
+    [self setupWebSearchButton];
+    [self updateNavigationBarButtons];
+}
+
+- (void)setupWebSearchButton {
+    UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
+    button.frame = CGRectMake(0.0f, 0.0f, 44.0f, 26.0f);
+    button.titleLabel.font = [UIFont boldSystemFontOfSize:12.0f];
+    button.layer.cornerRadius = 6.0f;
+    button.layer.masksToBounds = YES;
+    button.layer.borderWidth = 1.0f;
+    [button setTitle:@"Web" forState:UIControlStateNormal];
+    [button addTarget:self action:@selector(toggleWebSearch:) forControlEvents:UIControlEventTouchUpInside];
+
+    self.webSearchPillButton = button;
+    self.webSearchBarButtonItem = [[UIBarButtonItem alloc] initWithCustomView:button];
+}
+
+- (void)updateNavigationBarButtons {
+    if (!self.webSearchBarButtonItem) {
+        return;
+    }
+    if ([CGAPIHelper currentProvider] == CGAPIProviderOpenWebUI) {
+        BOOL enabled = [CGAPIHelper isOpenWebUIWebSearchEnabled];
+        UIColor *accent = [UIColor colorWithRed:74/255.0 green:125/255.0 blue:112/255.0 alpha:1.0];
+        if (enabled) {
+            self.webSearchPillButton.backgroundColor = accent;
+            [self.webSearchPillButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+            self.webSearchPillButton.layer.borderColor = accent.CGColor;
+        } else {
+            self.webSearchPillButton.backgroundColor = [UIColor clearColor];
+            [self.webSearchPillButton setTitleColor:accent forState:UIControlStateNormal];
+            self.webSearchPillButton.layer.borderColor = [UIColor colorWithRed:74/255.0 green:125/255.0 blue:112/255.0 alpha:0.6].CGColor;
+        }
+        if (self.topRightButton) {
+            self.navigationItem.rightBarButtonItems = @[self.topRightButton, self.webSearchBarButtonItem];
+        } else {
+            self.navigationItem.rightBarButtonItems = @[self.webSearchBarButtonItem];
+        }
+    } else {
+        self.navigationItem.rightBarButtonItems = self.topRightButton ? @[self.topRightButton] : nil;
+    }
+}
+
+- (void)toggleWebSearch:(id)sender {
+    BOOL nextState = ![CGAPIHelper isOpenWebUIWebSearchEnabled];
+    [CGAPIHelper setOpenWebUIWebSearchEnabled:nextState];
+    [self updateNavigationBarButtons];
 }
 
 - (void)handleAIResponse:(NSNotification *)notification {

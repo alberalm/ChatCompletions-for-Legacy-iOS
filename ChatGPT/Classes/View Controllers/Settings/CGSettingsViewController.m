@@ -55,6 +55,10 @@ static const NSInteger CGImageModelAlertTag = 301;
                                              selector:@selector(handleModelsUpdated:)
                                                  name:CGModelsDidUpdateNotification
                                                object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(handleModelsUpdated:)
+                                                 name:CGWebSearchDidChangeNotification
+                                               object:nil];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -200,7 +204,7 @@ static const NSInteger CGImageModelAlertTag = 301;
     } else if (section == 1) {
         return (self.selectedProvider == CGAPIProviderOpenWebUI) ? @"OpenWebUI Server" : @"OpenAI Server";
     } else {
-        return @"Models";
+        return (self.selectedProvider == CGAPIProviderOpenWebUI) ? @"Models & Features" : @"Models";
     }
 }
 
@@ -213,6 +217,9 @@ static const NSInteger CGImageModelAlertTag = 301;
         }
         return @"Leave Base URL as https://api.openai.com or enter any OpenAI-compatible Base URL.";
     }
+    if (self.selectedProvider == CGAPIProviderOpenWebUI) {
+        return @"Tap Completion Model to browse or refresh models. Enable Web Search for OpenWebUI models that support web search.";
+    }
     return @"Tap Completion Model to browse or refresh dynamically fetched models.";
 }
 
@@ -222,7 +229,7 @@ static const NSInteger CGImageModelAlertTag = 301;
     } else if (section == 1) {
         return 3;
     }
-    return 2;
+    return (self.selectedProvider == CGAPIProviderOpenWebUI) ? 3 : 2;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -283,6 +290,25 @@ static const NSInteger CGImageModelAlertTag = 301;
         return cell;
     }
 
+    if (self.selectedProvider == CGAPIProviderOpenWebUI && indexPath.row == 1) {
+        static NSString *webSearchCellId = @"WebSearchToggleCell";
+        UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:webSearchCellId];
+        if (!cell) {
+            cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:webSearchCellId];
+            cell.selectionStyle = UITableViewCellSelectionStyleNone;
+            UISwitch *toggle = [[UISwitch alloc] initWithFrame:CGRectZero];
+            if ([toggle respondsToSelector:@selector(setOnTintColor:)]) {
+                toggle.onTintColor = [UIColor colorWithRed:74/255.0 green:125/255.0 blue:112/255.0 alpha:1.0];
+            }
+            [toggle addTarget:self action:@selector(webSearchSwitchChanged:) forControlEvents:UIControlEventValueChanged];
+            cell.accessoryView = toggle;
+        }
+        cell.textLabel.text = @"Web Search";
+        UISwitch *toggle = (UISwitch *)cell.accessoryView;
+        toggle.on = [CGAPIHelper isOpenWebUIWebSearchEnabled];
+        return cell;
+    }
+
     static NSString *modelRowId = @"ModelSettingCell";
     UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:modelRowId];
     if (!cell) {
@@ -301,6 +327,10 @@ static const NSInteger CGImageModelAlertTag = 301;
         cell.accessoryType = UITableViewCellAccessoryNone;
     }
     return cell;
+}
+
+- (void)webSearchSwitchChanged:(UISwitch *)sender {
+    [CGAPIHelper setOpenWebUIWebSearchEnabled:sender.isOn];
 }
 
 #pragma mark - UITableViewDelegate
@@ -334,10 +364,11 @@ static const NSInteger CGImageModelAlertTag = 301;
         [self.view endEditing:YES];
         [self commitCurrentInputs];
 
+        NSInteger imageModelRow = (self.selectedProvider == CGAPIProviderOpenWebUI) ? 2 : 1;
         if (indexPath.row == 0) {
             CGModelListViewController *modelVC = [[CGModelListViewController alloc] initWithProvider:self.selectedProvider];
             [self.navigationController pushViewController:modelVC animated:YES];
-        } else if (indexPath.row == 1) {
+        } else if (indexPath.row == imageModelRow) {
             UIAlertView *alert = [[UIAlertView alloc] initWithTitle:@"Image Model"
                                                             message:@"Enter the model identifier to use for image generation."
                                                            delegate:self

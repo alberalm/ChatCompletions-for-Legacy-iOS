@@ -10,6 +10,7 @@
 
 NSString * const CGModelsDidUpdateNotification = @"CGModelsDidUpdateNotification";
 NSString * const CGProviderDidChangeNotification = @"CGProviderDidChangeNotification";
+NSString * const CGWebSearchDidChangeNotification = @"CGWebSearchDidChangeNotification";
 NSString * const CGDefaultOpenAIBaseURL = @"https://api.openai.com";
 
 static NSString * const CGProviderDefaultsKey = @"apiProvider";
@@ -17,6 +18,7 @@ static NSString * const CGOpenAIBaseURLDefaultsKey = @"openaiBaseURL";
 static NSString * const CGOpenAIAPIKeyDefaultsKey = @"apiKey";
 static NSString * const CGOpenWebUIBaseURLDefaultsKey = @"openwebuiBaseURL";
 static NSString * const CGOpenWebUIAPIKeyDefaultsKey = @"openwebuiApiKey";
+static NSString * const CGOpenWebUIWebSearchDefaultsKey = @"openwebuiWebSearch";
 static NSString * const CGCompletionModelDefaultsKey = @"c-aiModel";
 
 @implementation CGAPIHelper
@@ -150,6 +152,21 @@ static NSString * const CGCompletionModelDefaultsKey = @"c-aiModel";
         [defaults setObject:trimmed forKey:CGCompletionModelDefaultsKey];
     }
     [defaults synchronize];
+}
+
++ (BOOL)isOpenWebUIWebSearchEnabled {
+    return [[NSUserDefaults standardUserDefaults] boolForKey:CGOpenWebUIWebSearchDefaultsKey];
+}
+
++ (void)setOpenWebUIWebSearchEnabled:(BOOL)enabled {
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    [defaults setBool:enabled forKey:CGOpenWebUIWebSearchDefaultsKey];
+    [defaults synchronize];
+    [[NSNotificationCenter defaultCenter] postNotificationName:CGWebSearchDidChangeNotification object:@(enabled)];
+}
+
++ (BOOL)shouldEnableWebSearchForCurrentProvider {
+    return ([self currentProvider] == CGAPIProviderOpenWebUI && [self isOpenWebUIWebSearchEnabled]);
 }
 
 + (NSURL *)endpointURLForType:(CGAPIEndpointType)endpointType provider:(CGAPIProviderType)provider {
@@ -712,6 +729,64 @@ static NSString * const CGCompletionModelDefaultsKey = @"c-aiModel";
     }
     return allDeleted;
 }
++ (NSString *)formattedSourcesFromCompletionJSON:(NSDictionary *)jsonMessage existingContent:(NSString *)existingContent {
+    if (![jsonMessage isKindOfClass:[NSDictionary class]]) {
+        return @"";
+    }
+    NSArray *sources = jsonMessage[@"sources"];
+    if (![sources isKindOfClass:[NSArray class]] || sources.count == 0) {
+        return @"";
+    }
+
+    NSMutableArray *lines = [NSMutableArray array];
+    NSMutableSet *seenURLs = [NSMutableSet set];
+
+    for (id item in sources) {
+        if (![item isKindOfClass:[NSDictionary class]]) {
+            continue;
+        }
+        NSArray *metadataList = item[@"metadata"];
+        if (![metadataList isKindOfClass:[NSArray class]]) {
+            continue;
+        }
+        for (id meta in metadataList) {
+            if (![meta isKindOfClass:[NSDictionary class]]) {
+                continue;
+            }
+            NSString *urlString = meta[@"source"];
+            if (![urlString isKindOfClass:[NSString class]] || urlString.length == 0) {
+                continue;
+            }
+            NSString *lowerURL = [urlString lowercaseString];
+            if (![lowerURL hasPrefix:@"http://"] && ![lowerURL hasPrefix:@"https://"]) {
+                continue;
+            }
+            if ([seenURLs containsObject:urlString] || (existingContent && [existingContent rangeOfString:urlString].location != NSNotFound)) {
+                continue;
+            }
+            [seenURLs addObject:urlString];
+
+            NSString *title = nil;
+            if ([meta[@"title"] isKindOfClass:[NSString class]] && [meta[@"title"] length] > 0) {
+                title = meta[@"title"];
+            } else if ([item[@"source"] isKindOfClass:[NSDictionary class]] && [item[@"source"][@"name"] isKindOfClass:[NSString class]]) {
+                title = item[@"source"][@"name"];
+            }
+
+            if (title.length > 0 && ![title isEqualToString:urlString]) {
+                [lines addObject:[NSString stringWithFormat:@"- [%@](%@)", title, urlString]];
+            } else {
+                [lines addObject:[NSString stringWithFormat:@"- %@", urlString]];
+            }
+        }
+    }
+
+    if (lines.count == 0) {
+        return @"";
+    }
+    return [NSString stringWithFormat:@"\n\n**Sources:**\n%@", [lines componentsJoinedByString:@"\n"]];
+}
+
 + (CGMessage*)convertTextCompletionResponse:(NSDictionary*)jsonMessage {
     NSArray *choices = [jsonMessage isKindOfClass:[NSDictionary class]] ? jsonMessage[@"choices"] : nil;
     if (![choices isKindOfClass:[NSArray class]] || choices.count == 0) {
@@ -727,7 +802,14 @@ static NSString * const CGCompletionModelDefaultsKey = @"c-aiModel";
 
     newAssistantResponseMessage.author = [self providerDisplayName:[self currentProvider]];
     id rawContent = [messageDict objectForKey:@"content"];
-    newAssistantResponseMessage.content = [rawContent isKindOfClass:[NSString class]] ? rawContent : ([rawContent description] ?: @"");
+    NSString *contentString = [rawContent isKindOfClass:[NSString class]] ? rawContent : ([rawContent description] ?: @"");
+
+    NSString *sourcesAppendix = [self formattedSourcesFromCompletionJSON:jsonMessage existingContent:contentString];
+    if (sourcesAppendix.length > 0) {
+        contentString = [contentString stringByAppendingString:sourcesAppendix];
+    }
+
+    newAssistantResponseMessage.content = contentString;
     newAssistantResponseMessage.role = [messageDict objectForKey:@"role"] ?: @"assistant";
     if(VERSION_MIN(@"7.0")) {
         newAssistantResponseMessage.avatar = [UIImage imageNamed:@"iOS7AssistantAvatar"];

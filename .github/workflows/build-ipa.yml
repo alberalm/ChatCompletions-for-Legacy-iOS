@@ -128,7 +128,7 @@ jobs:
           ls -la "$THEOS/sdks/iPhoneOS10.3.sdk"
           "$THEOS/toolchain/linux/iphone/bin/clang" --version
 
-      - name: Build, sign (ldid), and package ChatGPT.ipa
+      - name: Build, sign (ldid), and package ChatCompletions.ipa
         env:
           PATCH_SDK_IN_PLACE: "1"
           IB_OUTPUT_DIR: ${{ github.workspace }}/ib_out
@@ -139,9 +139,9 @@ jobs:
           chmod +x scripts/build_legacy_ipa.sh
           ./scripts/build_legacy_ipa.sh
 
-      - name: Upload ChatGPT.ipa
+      - name: Upload ChatCompletions.ipa
         uses: actions/upload-artifact@v4
         with:
           name: ChatCompletions-Legacy-iOS-ipa
-          path: build/ChatGPT.ipa
+          path: build/ChatCompletions.ipa
           retention-days: 30

@@ -27,6 +27,7 @@ OUT_DIR="${OUT_DIR:-$REPO_ROOT/build}"
 IB_OUTPUT_DIR="${IB_OUTPUT_DIR:-}"
 PATCH_SDK_IN_PLACE="${PATCH_SDK_IN_PLACE:-0}"
 PRODUCT_NAME="ChatGPT"
+IPA_FILENAME="ChatCompletions.ipa"
 
 CLANG="$TOOLCHAIN_BIN/clang"
 LIPO="$TOOLCHAIN_BIN/lipo"
@@ -277,9 +278,9 @@ echo "=== Binary architectures ==="
 
 if [ -n "$IB_OUTPUT_DIR" ]; then
   echo "=== Packaging IPA ==="
-  (cd "$OUT_DIR" && zip -qry "$PRODUCT_NAME.ipa" Payload)
-  echo "IPA created: $OUT_DIR/$PRODUCT_NAME.ipa"
-  ls -lh "$OUT_DIR/$PRODUCT_NAME.ipa"
+  (cd "$OUT_DIR" && zip -qry "$IPA_FILENAME" Payload)
+  echo "IPA created: $OUT_DIR/$IPA_FILENAME"
+  ls -lh "$OUT_DIR/$IPA_FILENAME"
 fi
 
 echo "=== Done ==="

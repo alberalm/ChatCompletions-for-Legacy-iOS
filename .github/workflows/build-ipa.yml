@@ -15,15 +15,39 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Select oldest available Xcode
+      - name: Select oldest Xcode with installed iOS platform
         run: |
           echo "Available Xcode installations:"
           ls -d /Applications/Xcode*.app
-          OLDEST_XCODE="$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | head -n 1 || true)"
-          if [ -n "$OLDEST_XCODE" ]; then
-            sudo xcode-select -s "$OLDEST_XCODE/Contents/Developer"
+          echo "Default Xcode:"
+          xcodebuild -version
+          echo "Installed runtimes:"
+          xcrun simctl list runtimes || true
+
+          SELECTED=""
+          SEEN=""
+          for xcode in $(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V); do
+            real="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$xcode")"
+            case " $SEEN " in *" $real "*) continue ;; esac
+            SEEN="$SEEN $real"
+            sdk_ver="$(DEVELOPER_DIR="$real/Contents/Developer" xcodebuild -sdk iphoneos -version SDKVersion 2>/dev/null || true)"
+            [ -n "$sdk_ver" ] || continue
+            echo "Checking $real (iOS SDK $sdk_ver)"
+            if DEVELOPER_DIR="$real/Contents/Developer" xcrun simctl list runtimes 2>/dev/null | grep -q "iOS ${sdk_ver} "; then
+              SELECTED="$real"
+              break
+            fi
+          done
+
+          if [ -n "$SELECTED" ]; then
+            echo "Selecting matching Xcode: $SELECTED"
+            sudo xcode-select -s "$SELECTED/Contents/Developer"
+          else
+            echo "No exact SDK-matched Xcode found; checking any Xcode with an iOS runtime via ibtool"
+            echo "Keeping default Xcode:"
           fi
           xcodebuild -version
+          xcodebuild -showsdks
 
       - name: Compile Main.storyboard and cell XIBs
         run: |

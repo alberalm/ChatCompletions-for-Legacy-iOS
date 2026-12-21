@@ -128,13 +128,13 @@ jobs:
 
       - name: Build, sign (ldid), and package ChatGPT.ipa
         env:
-          THEOS: ${{ env.HOME }}/theos
           PATCH_SDK_IN_PLACE: "1"
           IB_OUTPUT_DIR: ${{ github.workspace }}/ib_out
           OUT_DIR: ${{ github.workspace }}/build
           MIN_IOS: "9.0"
           ARCHS: "armv7 armv7s"
         run: |
+          export THEOS="$HOME/theos"
           chmod +x scripts/build_legacy_ipa.sh
           ./scripts/build_legacy_ipa.sh
 

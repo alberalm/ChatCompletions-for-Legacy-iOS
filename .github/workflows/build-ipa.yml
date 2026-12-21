@@ -1,0 +1,119 @@
+name: Build Legacy iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+
+jobs:
+  compile-ib-assets:
+    name: Compile Storyboard, XIBs & Asset Catalog (macOS)
+    runs-on: macos-14
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select oldest available Xcode
+        run: |
+          echo "Available Xcode installations:"
+          ls -d /Applications/Xcode*.app
+          OLDEST_XCODE="$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | head -n 1 || true)"
+          if [ -n "$OLDEST_XCODE" ]; then
+            sudo xcode-select -s "$OLDEST_XCODE/Contents/Developer"
+          fi
+          xcodebuild -version
+
+      - name: Compile Main.storyboard and cell XIBs
+        run: |
+          mkdir -p ib_out/Base.lproj
+
+          ibtool --errors --warnings --notices \
+            --target-device iphone --target-device ipad \
+            --minimum-deployment-target 9.0 \
+            --compile ib_out/Base.lproj/Main.storyboardc \
+            ChatGPT/Base.lproj/Main.storyboard
+
+          for xib in \
+            ChatGPT/Classes/Cells/CGChatTableCell.xib \
+            ChatGPT/Classes/Cells/CGAuthorChatTableCell.xib \
+            ChatGPT/Classes/Cells/CGImageAttachment.xib \
+            ChatGPT/Classes/Cells/CGAImageAttachment.xib; do
+            name="$(basename "$xib" .xib)"
+            ibtool --errors --warnings --notices \
+              --target-device iphone --target-device ipad \
+              --minimum-deployment-target 9.0 \
+              --compile "ib_out/${name}.nib" \
+              "$xib"
+          done
+
+      - name: Compile Images.xcassets
+        run: |
+          actool ChatGPT/Assets/Catalogs/Images.xcassets \
+            --compile ib_out \
+            --platform iphoneos \
+            --target-device iphone --target-device ipad \
+            --minimum-deployment-target 9.0 \
+            --app-icon AppIcon \
+            --launch-image LaunchImage \
+            --output-partial-info-plist ib_out/assetcatalog_generated_info.plist \
+            --errors --warnings --notices
+          echo "=== Compiled IB/Asset outputs ==="
+          find ib_out -maxdepth 3 | sort
+
+      - name: Upload compiled IB & asset outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: ib-assets
+          path: ib_out
+          retention-days: 7
+
+  build-ipa:
+    name: Build & Package armv7/armv7s IPA (Linux)
+    runs-on: ubuntu-22.04
+    needs: compile-ib-assets
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download compiled IB & asset outputs
+        uses: actions/download-artifact@v4
+        with:
+          name: ib-assets
+          path: ib_out
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ca-certificates curl libxml2 libtinfo5 python3 xz-utils zip unzip
+
+      - name: Install Theos Linux iOS toolchain & iPhoneOS 10.3 SDK
+        run: |
+          mkdir -p "$HOME/theos/toolchain" "$HOME/theos/sdks"
+          curl -fsSL https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-x86_64.tar.xz \
+            | tar -xJ -C "$HOME/theos/toolchain"
+          curl -fsSL https://github.com/theos/sdks/releases/latest/download/iPhoneOS10.3.sdk.tar.xz \
+            | tar -xJ -C "$HOME/theos/sdks"
+          ls -la "$HOME/theos/sdks/iPhoneOS10.3.sdk"
+          "$HOME/theos/toolchain/linux/iphone/bin/clang" --version
+
+      - name: Build, sign (ldid), and package ChatGPT.ipa
+        env:
+          THEOS: ${{ env.HOME }}/theos
+          PATCH_SDK_IN_PLACE: "1"
+          IB_OUTPUT_DIR: ${{ github.workspace }}/ib_out
+          OUT_DIR: ${{ github.workspace }}/build
+          MIN_IOS: "9.0"
+          ARCHS: "armv7 armv7s"
+        run: |
+          chmod +x scripts/build_legacy_ipa.sh
+          ./scripts/build_legacy_ipa.sh
+
+      - name: Upload ChatGPT.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChatCompletions-Legacy-iOS-ipa
+          path: build/ChatGPT.ipa
+          retention-days: 30

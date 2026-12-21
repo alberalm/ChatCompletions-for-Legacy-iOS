@@ -75,7 +75,6 @@
 		5B1AA2212D6A651D00FC07D5 /* hamburgerButton@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 5B1AA2202D6A651D00FC07D5 /* hamburgerButton@2x.png */; };
 		5B1AA2232D6A65E700FC07D5 /* hamburgerButton.png in Resources */ = {isa = PBXBuildFile; fileRef = 5B1AA2222D6A65E700FC07D5 /* hamburgerButton.png */; };
 		5B1AA2252D6A699C00FC07D5 /* MoreGlyph@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 5B1AA2242D6A699C00FC07D5 /* MoreGlyph@2x.png */; };
-		5B1AA22C2D6A6AA700FC07D5 /* SVProgressHUD-15e9190d.o.tmp in Resources */ = {isa = PBXBuildFile; fileRef = 5B1AA2272D6A6AA700FC07D5 /* SVProgressHUD-15e9190d.o.tmp */; };
 		5B1AA22D2D6A6AA700FC07D5 /* SVProgressHUD.bundle in Resources */ = {isa = PBXBuildFile; fileRef = 5B1AA2292D6A6AA700FC07D5 /* SVProgressHUD.bundle */; };
 		5B1AA22E2D6A6AA700FC07D5 /* SVProgressHUD.m in Sources */ = {isa = PBXBuildFile; fileRef = 5B1AA22B2D6A6AA700FC07D5 /* SVProgressHUD.m */; };
 		5B203AD02D3C4A79004EEA20 /* bar-BG@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 5B203ACF2D3C4A79004EEA20 /* bar-BG@2x.png */; };
@@ -220,7 +219,6 @@
 		5B1AA2202D6A651D00FC07D5 /* hamburgerButton@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "hamburgerButton@2x.png"; sourceTree = "<group>"; };
 		5B1AA2222D6A65E700FC07D5 /* hamburgerButton.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = hamburgerButton.png; path = "../Input Field/hamburgerButton.png"; sourceTree = "<group>"; };
 		5B1AA2242D6A699C00FC07D5 /* MoreGlyph@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "MoreGlyph@2x.png"; sourceTree = "<group>"; };
-		5B1AA2272D6A6AA700FC07D5 /* SVProgressHUD-15e9190d.o.tmp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = "SVProgressHUD-15e9190d.o.tmp"; sourceTree = "<group>"; };
 		5B1AA2282D6A6AA700FC07D5 /* SVProgressHUD-Prefix.pch */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "SVProgressHUD-Prefix.pch"; sourceTree = "<group>"; };
 		5B1AA2292D6A6AA700FC07D5 /* SVProgressHUD.bundle */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.plug-in"; path = SVProgressHUD.bundle; sourceTree = "<group>"; };
 		5B1AA22A2D6A6AA700FC07D5 /* SVProgressHUD.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SVProgressHUD.h; sourceTree = "<group>"; };
@@ -555,7 +553,6 @@
 		5B1AA2262D6A6AA700FC07D5 /* SVProgressHUD */ = {
 			isa = PBXGroup;
 			children = (
-				5B1AA2272D6A6AA700FC07D5 /* SVProgressHUD-15e9190d.o.tmp */,
 				5B1AA2282D6A6AA700FC07D5 /* SVProgressHUD-Prefix.pch */,
 				5B1AA2292D6A6AA700FC07D5 /* SVProgressHUD.bundle */,
 				5B1AA22A2D6A6AA700FC07D5 /* SVProgressHUD.h */,
@@ -940,7 +937,6 @@
 				0A0CE22A2DA13DED0069EA09 /* iOS7ImageViewOL@2x.png in Resources */,
 				0AAF4D5D2D835ADF008086AC /* ConvHistory@2x.png in Resources */,
 				0AF6A73A2D8CBF070060F3F8 /* CGAImageAttachment.xib in Resources */,
-				5B1AA22C2D6A6AA700FC07D5 /* SVProgressHUD-15e9190d.o.tmp in Resources */,
 				0AAF4D602D835E73008086AC /* Avatar.png in Resources */,
 				0AAF4D842D837585008086AC /* defaultUserAvatar@2x.png in Resources */,
 				5B9D665D2D3D157F007BE404 /* SendBarButton@2x.png in Resources */,
@@ -1129,7 +1125,6 @@
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PROJECT_DIR)/ChatGPT/Libraries/SSL",
-					/Users/virtuellady/Downloads/WOW,
 				);
 				ONLY_ACTIVE_ARCH = NO;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1153,7 +1148,6 @@
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PROJECT_DIR)/ChatGPT/Libraries/SSL",
-					/Users/virtuellady/Downloads/WOW,
 				);
 				ONLY_ACTIVE_ARCH = NO;
 				PRODUCT_NAME = "$(TARGET_NAME)";

@@ -13,9 +13,6 @@
 #import "CGMessage.h"
 #import "CGConversation.h"
 
-#define domain [CGAPIHelper currentBaseURL]
-#define apiKey [CGAPIHelper currentAPIKey]
-
 typedef NS_ENUM(NSInteger, CGAPIProviderType) {
     CGAPIProviderOpenAI = 0,
     CGAPIProviderOpenWebUI = 1

@@ -10,7 +10,7 @@ on:
 jobs:
   compile-ib-assets:
     name: Compile Storyboard, XIBs & Asset Catalog (macOS)
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

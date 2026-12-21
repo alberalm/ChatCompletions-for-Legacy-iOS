@@ -100,6 +100,8 @@ jobs:
     name: Build & Package armv7/armv7s IPA (Linux)
     runs-on: ubuntu-22.04
     needs: compile-ib-assets
+    env:
+      THEOS: ${{ runner.temp }}/theos
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -118,13 +120,13 @@ jobs:
 
       - name: Install Theos Linux iOS toolchain & iPhoneOS 10.3 SDK
         run: |
-          mkdir -p "$HOME/theos/toolchain" "$HOME/theos/sdks"
+          mkdir -p "$THEOS/toolchain" "$THEOS/sdks"
           curl -fsSL https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-x86_64.tar.xz \
-            | tar -xJ -C "$HOME/theos/toolchain"
+            | tar -xJ -C "$THEOS/toolchain"
           curl -fsSL https://github.com/theos/sdks/releases/latest/download/iPhoneOS10.3.sdk.tar.xz \
-            | tar -xJ -C "$HOME/theos/sdks"
-          ls -la "$HOME/theos/sdks/iPhoneOS10.3.sdk"
-          "$HOME/theos/toolchain/linux/iphone/bin/clang" --version
+            | tar -xJ -C "$THEOS/sdks"
+          ls -la "$THEOS/sdks/iPhoneOS10.3.sdk"
+          "$THEOS/toolchain/linux/iphone/bin/clang" --version
 
       - name: Build, sign (ldid), and package ChatGPT.ipa
         env:
@@ -134,7 +136,6 @@ jobs:
           MIN_IOS: "9.0"
           ARCHS: "armv7 armv7s"
         run: |
-          export THEOS="$HOME/theos"
           chmod +x scripts/build_legacy_ipa.sh
           ./scripts/build_legacy_ipa.sh
 

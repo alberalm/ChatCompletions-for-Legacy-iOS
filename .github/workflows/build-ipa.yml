@@ -51,7 +51,7 @@ jobs:
 
       - name: Compile Main.storyboard and cell XIBs
         run: |
-          mkdir -p ib_out/Base.lproj
+          mkdir -p ib_out/Base.lproj ib_src
 
           ibtool --errors --warnings --notices \
             --target-device iphone --target-device ipad \
@@ -65,11 +65,14 @@ jobs:
             ChatGPT/Classes/Cells/CGImageAttachment.xib \
             ChatGPT/Classes/Cells/CGAImageAttachment.xib; do
             name="$(basename "$xib" .xib)"
+            # Strip explicit iOS 5 deployment version="1280" on temp copy so Xcode 16 ibtool
+            # respects --minimum-deployment-target 9.0 without modifying repo XIBs.
+            sed 's/version="1280" //' "$xib" > "ib_src/${name}.xib"
             ibtool --errors --warnings --notices \
               --target-device iphone --target-device ipad \
               --minimum-deployment-target 9.0 \
               --compile "ib_out/${name}.nib" \
-              "$xib"
+              "ib_src/${name}.xib"
           done
 
       - name: Compile Images.xcassets

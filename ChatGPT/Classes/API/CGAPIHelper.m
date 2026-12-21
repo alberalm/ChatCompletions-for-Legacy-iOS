@@ -875,7 +875,7 @@ static NSString * const CGCompletionModelDefaultsKey = @"c-aiModel";
 + (CGMessage*)loopErrorBack:(NSString*)errorMessage {
     CGMessage *newError = CGMessage.new;
     
-    newError.author = @"ChatGPT";
+    newError.author = @"Chat Completions";
     newError.content = errorMessage;
     newError.type = 2; //AI Message is 2, user 1, errors 3 //temporary at 2
     newError.indestructible = YES;

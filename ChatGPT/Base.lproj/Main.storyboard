@@ -533,7 +533,7 @@
                 <viewController id="sFN-9E-021" customClass="CGChatViewController" sceneMemberID="viewController">
                     <view key="view" contentMode="scaleToFill" id="EEm-uB-umL">
                         <rect key="frame" x="0.0" y="64" width="320" height="416"/>
-                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
                             <tableView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="prototypes" style="plain" separatorStyle="none" rowHeight="44" sectionHeaderHeight="22" sectionFooterHeight="22" id="wbp-b5-gTp">
                                 <rect key="frame" x="0.0" y="0.0" width="320" height="372"/>
@@ -548,7 +548,7 @@
                                         <rect key="frame" x="120" y="20" width="80" height="80"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxX="YES" flexibleMaxY="YES"/>
                                     </imageView>
-                                    <label opaque="NO" clipsSubviews="YES" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Welcome to ChatGPT" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" highlighted="YES" adjustsFontSizeToFit="NO" id="mBF-dg-ldd">
+                                    <label opaque="NO" clipsSubviews="YES" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Chat Completions" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" highlighted="YES" adjustsFontSizeToFit="NO" id="mBF-dg-ldd">
                                         <rect key="frame" x="54" y="108" width="212" height="33"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMinX="YES" flexibleMaxX="YES" flexibleMaxY="YES"/>
                                         <fontDescription key="fontDescription" type="boldSystem" pointSize="19"/>
@@ -651,7 +651,7 @@
                                         <rect key="frame" x="18" y="4" width="17" height="17"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
                                     </imageView>
-                                    <label appearanceType="aqua" opaque="NO" clipsSubviews="YES" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="ChatGPT" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" id="feO-2S-BmZ">
+                                    <label appearanceType="aqua" opaque="NO" clipsSubviews="YES" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Assistant" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" id="feO-2S-BmZ">
                                         <rect key="frame" x="43" y="4" width="64" height="17"/>
                                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
                                         <fontDescription key="fontDescription" type="boldSystem" pointSize="14"/>
@@ -710,7 +710,6 @@
                         <outlet property="typeView" destination="JuU-TP-ubS" id="Bzb-as-xCv"/>
                         <outlet property="welcomeView" destination="ARO-76-yLK" id="Pdz-5E-Mcw"/>
                         <segue destination="vJK-f2-NUR" kind="modal" identifier="to Viewer" id="IVE-eN-Aae"/>
-                        <segue destination="uaa-nM-3fo" kind="modal" identifier="welcome" id="jic-8k-MRI"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="8cJ-9r-yDP" userLabel="First Responder" sceneMemberID="firstResponder"/>
@@ -775,7 +774,7 @@
                 <viewController id="qqF-n6-n8y" customClass="APLSlideMenuViewController" sceneMemberID="viewController">
                     <view key="view" contentMode="scaleToFill" id="CSd-xr-8Au">
                         <rect key="frame" x="0.0" y="20" width="320" height="460"/>
-                        <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <color key="backgroundColor" red="0.086274509803921567" green="0.086274509803921567" blue="0.086274509803921567" alpha="1" colorSpace="calibratedRGB"/>
                     </view>
                     <connections>

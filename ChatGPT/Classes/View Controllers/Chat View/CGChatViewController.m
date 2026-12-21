@@ -39,6 +39,17 @@
     [self updateLeftNavigationItemForOrientation:[UIApplication sharedApplication].statusBarOrientation];
 }
 
+- (BOOL)shouldAutorotate {
+    return YES;
+}
+
+- (UIInterfaceOrientationMask)supportedInterfaceOrientations {
+    if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) {
+        return UIInterfaceOrientationMaskAll;
+    }
+    return UIInterfaceOrientationMaskPortrait | UIInterfaceOrientationMaskPortraitUpsideDown;
+}
+
 - (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)toInterfaceOrientation {
     if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) {
         return YES;
@@ -48,6 +59,7 @@
 
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
+    [self updateLeftNavigationItemForSize:self.view.bounds.size];
     [self layoutToolbarInputView];
     [self layoutChatViewsForCurrentBounds];
 }
@@ -59,9 +71,19 @@
     [self layoutChatViewsForCurrentBounds];
 }
 
+- (void)viewWillTransitionToSize:(CGSize)size withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator {
+    [super viewWillTransitionToSize:size withTransitionCoordinator:coordinator];
+    [coordinator animateAlongsideTransition:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+        [self updateLeftNavigationItemForSize:size];
+        [self layoutToolbarInputView];
+        [self layoutChatViewsForCurrentBounds];
+    } completion:nil];
+}
+
 - (void)viewDidLoad
 {
     [super viewDidLoad];
+    self.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(keyboardWillShow:) name:UIKeyboardWillShowNotification object:nil];
 	
 	[NSNotificationCenter.defaultCenter addObserver:self selector:@selector(keyboardWillHide:) name:UIKeyboardWillHideNotification object:nil];
@@ -90,13 +112,9 @@
     self.viewingPresentTime = YES;
     self.currentKeyboardHeight = 0.0f;
 
-    bool firstLaunch = [[NSUserDefaults standardUserDefaults] boolForKey:@"firstLaunch"];
-    if(firstLaunch == NO) {
-        [self prepareFirstLaunch];
-    } else {
-        [self checkAPICredentials];
-    }
-     
+    [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"firstLaunch"];
+    [[NSUserDefaults standardUserDefaults] setBool:NO forKey:@"aFL"];
+
     self.attachmentView.hidden = YES;
     self.attachmentImage.image = nil;
     self.attachmentImage.layer.cornerRadius = self.attachmentImage.frame.size.width / 8.0;
@@ -106,9 +124,8 @@
         [self setCurrentConversationUniqueID:nil];
     }
     self.welcomeView.alpha = 0.0;
-    if([[NSUserDefaults standardUserDefaults] boolForKey:@"aFL"] == YES) {
-        [self displayWelcomeLaunchView];
-    }
+    self.welcomeView.hidden = YES;
+    self.welcomeView = nil;
     
     [CGAPIHelper checkForAppUpdate];
     [self.inputField setDelegate:self];
@@ -157,6 +174,17 @@
     [self setupWebSearchButton];
     [self updateNavigationBarButtons];
     [self updateLeftNavigationItemForOrientation:[UIApplication sharedApplication].statusBarOrientation];
+}
+
+- (void)updateLeftNavigationItemForSize:(CGSize)size {
+    BOOL isLandscape = (size.width > size.height);
+    if (size.width <= 0.0f || size.height <= 0.0f) {
+        isLandscape = UIInterfaceOrientationIsLandscape([UIApplication sharedApplication].statusBarOrientation);
+    }
+    BOOL hideHamburger = (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad &&
+                          self.slideMenuController.isShowLeftMenuInLandscape &&
+                          isLandscape);
+    self.navigationItem.leftBarButtonItem = hideHamburger ? nil : self.hamburgerButton;
 }
 
 - (void)updateLeftNavigationItemForOrientation:(UIInterfaceOrientation)orientation {
@@ -231,6 +259,15 @@
     if (!self.webSearchBarButtonItem) {
         return;
     }
+    if (self.LUserLabel) {
+        self.LUserLabel.text = [CGAPIHelper providerDisplayName:[CGAPIHelper currentProvider]];
+        [self.LUserLabel sizeToFit];
+        if (self.LThinkLabel) {
+            CGRect thinkFrame = self.LThinkLabel.frame;
+            thinkFrame.origin.x = CGRectGetMaxX(self.LUserLabel.frame);
+            self.LThinkLabel.frame = thinkFrame;
+        }
+    }
     if ([CGAPIHelper currentProvider] == CGAPIProviderOpenWebUI) {
         BOOL enabled = [CGAPIHelper isOpenWebUIWebSearchEnabled];
         UIColor *accent = [UIColor colorWithRed:74/255.0 green:125/255.0 blue:112/255.0 alpha:1.0];
@@ -289,9 +326,8 @@
     [self slideUpTypeView];
 }
 - (void)prepareFirstLaunch {
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        [self performSegueWithIdentifier:@"welcome" sender:self];
-    });
+    [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"firstLaunch"];
+    [[NSUserDefaults standardUserDefaults] setBool:NO forKey:@"aFL"];
 }
 - (void)loadChat:(NSMutableArray *)messages withUUID:(NSString *)uuid {
     self.messages = nil;
@@ -345,24 +381,11 @@
 }
 
 - (void)displayWelcomeLaunchView {
-    [UIView animateWithDuration:0.33 animations:^{
-        self.welcomeView.alpha = 1.0;
-    }];
+    // Welcome overlay removed.
 }
 
 - (void)textViewDidBeginEditing:(UITextView *)textView {
-    if([[NSUserDefaults standardUserDefaults] boolForKey:@"aFL"] == YES) {
-        [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"aFL"];
-        [UIView animateWithDuration:0.33 animations:^{
-            self.welcomeView.alpha = 0.0; // Fade out
-        } completion:^(BOOL finished) {
-            if (finished) {
-                self.welcomeView = nil; // Release reference
-            }
-        }];
-    } else {
-        return;
-    }
+    return;
 }
 
 

@@ -23,8 +23,16 @@
         
         [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"nFL"];
     }
-    [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"aFL"];
+    [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"firstLaunch"];
+    [[NSUserDefaults standardUserDefaults] setBool:NO forKey:@"aFL"];
     return YES;
+}
+
+- (UIInterfaceOrientationMask)application:(UIApplication *)application supportedInterfaceOrientationsForWindow:(UIWindow *)window {
+    if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) {
+        return UIInterfaceOrientationMaskAll;
+    }
+    return UIInterfaceOrientationMaskPortrait | UIInterfaceOrientationMaskPortraitUpsideDown;
 }
 							
 - (void)applicationWillResignActive:(UIApplication *)application

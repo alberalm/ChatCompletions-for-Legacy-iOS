@@ -101,6 +101,7 @@ static CGFloat kAPLSlideMenuFirstOffset = 4.0;
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    self.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     
     //Create GestureRecognizers for NavigationView
     UIPanGestureRecognizer *panGR = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(dragGestureRecognizerDrag:)];
@@ -151,9 +152,17 @@ static CGFloat kAPLSlideMenuFirstOffset = 4.0;
     
     [self updateShadowPath];
     if (!self.presentedViewController) {
-        [self displayMenuSideBySideIfNeededForOrientation:[UIApplication sharedApplication].statusBarOrientation];
+        [self displayMenuSideBySideIfNeededForSize:self.view.bounds.size];
     }
 
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    if (!self.presentedViewController) {
+        [self displayMenuSideBySideIfNeededForSize:self.view.bounds.size];
+    }
+    [self updateShadowPath];
 }
 
 - (void)showShareSheet:(NSString *)textContent {
@@ -209,13 +218,32 @@ static CGFloat kAPLSlideMenuFirstOffset = 4.0;
     [self displayMenuSideBySideIfNeededForOrientation:toInterfaceOrientation];
 }
 
+- (void)viewWillTransitionToSize:(CGSize)size withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator {
+    [super viewWillTransitionToSize:size withTransitionCoordinator:coordinator];
+    [coordinator animateAlongsideTransition:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+        [self displayMenuSideBySideIfNeededForSize:size];
+        [self updateShadowPath];
+    } completion:nil];
+}
+
 - (void)didRotateFromInterfaceOrientation:(UIInterfaceOrientation)fromInterfaceOrientation {
     [self updateShadowPath];
 }
 
+- (void)displayMenuSideBySideIfNeededForSize:(CGSize)size {
+    BOOL isLandscape = (size.width > size.height);
+    if (size.width <= 0.0f || size.height <= 0.0f) {
+        isLandscape = UIInterfaceOrientationIsLandscape([UIApplication sharedApplication].statusBarOrientation);
+    }
+    [self applyMenuSideBySide:((self.isShowLeftMenuInLandscape || self.isShowRightMenuInLandscape) && (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) && isLandscape) forWidth:size.width];
+}
+
 - (void)displayMenuSideBySideIfNeededForOrientation:(UIInterfaceOrientation)orientation {
     BOOL displayMenuSideBySide = (self.isShowLeftMenuInLandscape || self.isShowRightMenuInLandscape) && (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) && UIInterfaceOrientationIsLandscape(orientation);
+    [self applyMenuSideBySide:displayMenuSideBySide forWidth:self.view.bounds.size.width];
+}
 
+- (void)applyMenuSideBySide:(BOOL)displayMenuSideBySide forWidth:(CGFloat)totalWidth {
     if (displayMenuSideBySide && self.isMenuViewVisible) {
         self.menuViewVisible = NO;
         if (self.tapOnContentViewToHideMenu) {
@@ -227,8 +255,12 @@ static CGFloat kAPLSlideMenuFirstOffset = 4.0;
     CGFloat offsetLeft = displayMenuSideBySide && self.isShowLeftMenuInLandscape ? [self menuAbsoluteWidth] : 0.;
     CGFloat offsetRight = displayMenuSideBySide && self.isShowRightMenuInLandscape ? [self menuAbsoluteWidth] : 0.;
     CGRect frame = self.contentContainerView.frame;
-    frame.origin.x = offsetLeft;
-    frame.size.width = self.view.bounds.size.width - offsetLeft - offsetRight;
+    frame.origin.y = 0.;
+    frame.size.height = self.view.bounds.size.height;
+    if (displayMenuSideBySide || !self.isMenuViewVisible) {
+        frame.origin.x = offsetLeft;
+    }
+    frame.size.width = MAX(0., totalWidth - offsetLeft - offsetRight);
     self.contentContainerView.frame = frame;
     self.leftSeparatorView.hidden = !(displayMenuSideBySide && self.isShowLeftMenuInLandscape);
     self.rightSeparatorView.hidden = !(displayMenuSideBySide && self.isShowRightMenuInLandscape);

@@ -18,6 +18,17 @@
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
+- (BOOL)shouldAutorotate {
+    return YES;
+}
+
+- (UIInterfaceOrientationMask)supportedInterfaceOrientations {
+    if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) {
+        return UIInterfaceOrientationMaskAll;
+    }
+    return UIInterfaceOrientationMaskPortrait | UIInterfaceOrientationMaskPortraitUpsideDown;
+}
+
 - (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)toInterfaceOrientation {
     if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) {
         return YES;
@@ -114,7 +125,7 @@
                     NSString *messgae = [NSString stringWithFormat:@"%@: %@", message.author, message.content];
                     [messages addObject:messgae];
                 }
-                NSString *jumbotron = [NSString stringWithFormat:@"%@, created at %@, with the following messages:\n\n %@ \n\n Made with ChatGPT for Legacy iOS", currentConv.title, currentConv.creationDate, messages];
+                NSString *jumbotron = [NSString stringWithFormat:@"%@, created at %@, with the following messages:\n\n %@ \n\n Made with Chat Completions for Legacy iOS", currentConv.title, currentConv.creationDate, messages];
                 dispatch_async(dispatch_get_main_queue(), ^{
                     [self.slideMenuController showShareSheet:jumbotron];
                     //need the message property now, ill create a text file that way.

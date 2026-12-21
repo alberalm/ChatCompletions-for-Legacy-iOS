@@ -40,6 +40,7 @@
     [super viewDidLoad];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(recheckandReload:) name:@"RE-CHECK CONVOS" object:nil];
     self.allConversations = [CGAPIHelper loadConversations];
+    self.tableView.backgroundColor = [UIColor whiteColor];
     
     if(VERSION_MIN(@"7.0")) {
         if ([self respondsToSelector:@selector(topLayoutGuide)]) {
@@ -188,26 +189,19 @@
     
     UIView *headerView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, tableView.frame.size.width, 28)];
     headerView.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    UIImageView *backgroundImageView = [[UIImageView alloc] initWithFrame:headerView.bounds];
-    backgroundImageView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    backgroundImageView.contentMode = UIViewContentModeScaleToFill;
+    headerView.backgroundColor = [UIColor whiteColor];
     
     UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(10, 5, tableView.frame.size.width - 20, 18)];
     label.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    label.textColor = [UIColor colorWithRed:158.0/255.0 green:159.0/255.0 blue:159.0/255.0 alpha:1.0];
+    label.textColor = [UIColor darkTextColor];
     
     if (VERSION_MIN(@"7.0")) {
-        backgroundImageView.image = [UIImage imageNamed:@"iOS7HeaderSeparator"];
         label.font = [UIFont boldSystemFontOfSize:16];
     } else if (VERSION_MIN(@"5.0")) {
-        backgroundImageView.image = [UIImage imageNamed:@"headerSeparator"];
-        label.layer.shadowColor = [UIColor blackColor].CGColor;
-        label.layer.shadowOffset = CGSizeMake(0, 1);
         label.backgroundColor = [UIColor clearColor];
         label.font = [UIFont boldSystemFontOfSize:16];
     }
     
-    [headerView addSubview:backgroundImageView];
     if (section == 1) {
         label.text = @"Chats";
     }
@@ -234,6 +228,18 @@
     return 57.0;
 }
 
+- (void)styleConversationCell:(CGConversationElementCell *)cell {
+    cell.backgroundColor = [UIColor whiteColor];
+    cell.contentView.backgroundColor = [UIColor whiteColor];
+    cell.selectionStyle = UITableViewCellSelectionStyleGray;
+    cell.conversationName.textColor = [UIColor darkTextColor];
+    cell.accessoryLabel.textColor = [UIColor grayColor];
+    cell.conversationName.shadowColor = nil;
+    cell.accessoryLabel.shadowColor = nil;
+    cell.separator.hidden = YES;
+    cell.iOS7Separator.hidden = YES;
+}
+
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     if (indexPath.section == 1) {
         if (self.allConversations.count == 0) {
@@ -251,6 +257,7 @@
             } else {
                 [cell.iOS7Separator setHidden:YES]; // hide it only here
             }
+            [self styleConversationCell:cell];
             return cell;
         } else if(self.allConversations.count > 0) {
             // Display conversations in "ConvoCell"
@@ -268,6 +275,7 @@
             } else {
                 [cell.iOS7Separator setHidden:YES]; // hide it only here
             }
+            [self styleConversationCell:cell];
             cell.conversationName.text = conversation.title;
             if (conversation.messageCount < 2) {
                 cell.accessoryLabel.text = [NSString stringWithFormat:@"%i message, created on %@", conversation.messageCount, conversation.creationDate];
@@ -286,13 +294,15 @@
         
         if(VERSION_MIN(@"7.0")) {
             [cell.separator setImage:nil];
-            [cell.thumbnail setImage:[UIImage imageNamed:@"iOS7newConversationThumbnail"]];
             cell.accessoryLabel.shadowColor = nil;
             cell.conversationName.shadowColor = nil;
             
         } else {
             [cell.iOS7Separator setHidden:YES]; // hide it only here
         }
+        [cell.thumbnail setImage:[UIImage imageNamed:@"iOS7icon"]];
+        cell.thumbnail.contentMode = UIViewContentModeScaleAspectFit;
+        [self styleConversationCell:cell];
         
         return cell;
         

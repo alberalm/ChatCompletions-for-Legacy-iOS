@@ -15,6 +15,7 @@
 @property (nonatomic, strong) UIButton *webSearchPillButton;
 @property (nonatomic, assign) CGFloat lastChatTableWidth;
 @property (nonatomic, assign) CGFloat currentKeyboardHeight;
+@property (nonatomic, assign) NSInteger selectedMessageIndex;
 
 @end
 
@@ -104,11 +105,16 @@
     
     self.chatTableView.delegate = self;
     self.chatTableView.dataSource = self;
+    UILongPressGestureRecognizer *messageLongPress = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(didLongPressChatMessage:)];
+    messageLongPress.minimumPressDuration = 0.5;
+    messageLongPress.cancelsTouchesInView = NO;
+    [self.chatTableView addGestureRecognizer:messageLongPress];
     [self.chatTableView registerNib:[UINib nibWithNibName:@"CGChatTableCell" bundle:nil] forCellReuseIdentifier:@"Message Cell"];
     [self.chatTableView registerNib:[UINib nibWithNibName:@"CGAuthorChatTableCell" bundle:nil] forCellReuseIdentifier:@"Author Cell"];
     [self.chatTableView registerNib:[UINib nibWithNibName:@"CGImageAttachment" bundle:nil] forCellReuseIdentifier:@"Image Cell"];
     [self.chatTableView registerNib:[UINib nibWithNibName:@"CGAImageAttachment" bundle:nil] forCellReuseIdentifier:@"AImage Cell"];
     self.messages = [NSMutableArray array];
+    self.selectedMessageIndex = NSNotFound;
     self.viewingPresentTime = YES;
     self.currentKeyboardHeight = 0.0f;
 
@@ -404,25 +410,24 @@
     return scaled ?: image;
 }
 
-- (IBAction)send:(id)sender {
-    NSString *trimmedText = [self.inputField.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    UIImage *attachedImage = self.attachmentImage.image;
-    
+- (BOOL)promptRequestsImageGeneration:(NSString *)text {
+    text = text ?: @"";
     NSRegularExpression *regex = [NSRegularExpression regularExpressionWithPattern:@"\\b(draw|illustrate|generate an image|generate an|generate me an image|image of|create a picture of|show me an image of)\\b"
                                                                            options:NSRegularExpressionCaseInsensitive
                                                                              error:nil];
-    NSRange range = NSMakeRange(0, [trimmedText length]);
-    NSUInteger matches = [regex numberOfMatchesInString:trimmedText options:0 range:range];
+    NSRange range = NSMakeRange(0, text.length);
+    return [regex numberOfMatchesInString:text options:0 range:range] > 0;
+}
+
+- (IBAction)send:(id)sender {
+    NSString *trimmedText = [self.inputField.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    UIImage *attachedImage = self.attachmentImage.image;
+    BOOL requestsImageGeneration = [self promptRequestsImageGeneration:trimmedText];
     
     
     //now for ruling out
     if (trimmedText.length == 0 && attachedImage == nil) {
         [self.inputField resignFirstResponder];
-        return;
-    }
-    
-    if (trimmedText.length < 3 && attachedImage == nil) {
-        [CGAPIHelper alert:@"Too short" withMessage:@"For the sake of preserving your API Credit, you should ask the AI questions that are longer than three characters."];
         return;
     }
     
@@ -449,10 +454,12 @@
     if (attachedImage != nil) {
         UIImage *scaledImage = [self scaledImageForUpload:attachedImage maxDimension:1024.0f];
         NSData *imageData = UIImageJPEGRepresentation(scaledImage, 0.85f);
-        if (imageData) {
-            ownMessage.imageAttachment = attachedImage;
-            ownMessage.imageHash = [imageData base64EncodedString];
+        if (!imageData) {
+            [CGAPIHelper alert:@"Image Error" withMessage:@"The selected image could not be prepared for sending. Please choose another image."];
+            return;
         }
+        ownMessage.imageAttachment = attachedImage;
+        ownMessage.imageHash = [imageData base64EncodedString];
     }
     
     ownMessage.contentHeight = (int)[self heightForMessage:ownMessage inTableView:self.chatTableView];
@@ -460,7 +467,7 @@
     [self.messages addObject:ownMessage];
     [self.chatTableView reloadData];
     
-    if (matches > 0 && attachedImage == nil) {
+    if (requestsImageGeneration && attachedImage == nil) {
         // Route to image generation API (e.g., DALL·E)
         [CGAPICommunicator createImageGenerationWithContent:trimmedText];
     } else {
@@ -481,6 +488,7 @@
 
 - (void)presentPhotoLibraryPickerFromBarButtonItem:(UIBarButtonItem *)barButtonItem {
     if (![UIImagePickerController isSourceTypeAvailable:UIImagePickerControllerSourceTypePhotoLibrary]) {
+        [CGAPIHelper alert:@"Photos Unavailable" withMessage:@"The photo library is not available on this device."];
         return;
     }
     UIImagePickerController *picker = [[UIImagePickerController alloc] init];
@@ -555,16 +563,17 @@
 }
 
 
-- (void)actionSheet:(UIActionSheet *)popup clickedButtonAtIndex:(NSInteger)buttonIndex {
+- (void)actionSheet:(UIActionSheet *)popup didDismissWithButtonIndex:(NSInteger)buttonIndex {
     if ([popup tag] == 1) { // Image Source selection
-        if (buttonIndex == 0) {
+        if (buttonIndex == popup.firstOtherButtonIndex) {
             if ([UIImagePickerController isSourceTypeAvailable:UIImagePickerControllerSourceTypeCamera]) {
                 UIImagePickerController *picker = [[UIImagePickerController alloc] init];
                 picker.delegate = self;
                 picker.sourceType = UIImagePickerControllerSourceTypeCamera;
+                picker.modalPresentationStyle = UIModalPresentationFullScreen;
                 [self presentViewController:picker animated:YES completion:nil];
             }
-        } else if (buttonIndex == 1) {
+        } else if (buttonIndex == popup.firstOtherButtonIndex + 1) {
             [self presentPhotoLibraryPickerFromBarButtonItem:self.photoButton];
         }
     }
@@ -592,9 +601,13 @@
 - (void)imagePickerController:(UIImagePickerController *)picker didFinishPickingMediaWithInfo:(NSDictionary *)info {
     [self dismissActiveImagePicker:picker];
     
-    UIImage* originalImage = [info objectForKey:UIImagePickerControllerEditedImage];
-    if (!originalImage) originalImage = [info objectForKey:UIImagePickerControllerOriginalImage];
-    if (!originalImage) originalImage = [info objectForKey:UIImagePickerControllerCropRect];
+    UIImage *originalImage = [info[UIImagePickerControllerEditedImage] isKindOfClass:[UIImage class]]
+        ? info[UIImagePickerControllerEditedImage]
+        : info[UIImagePickerControllerOriginalImage];
+    if (![originalImage isKindOfClass:[UIImage class]]) {
+        [CGAPIHelper alert:@"Image Error" withMessage:@"The selected item did not contain a usable image. Please try another photo."];
+        return;
+    }
     
     self.attachmentImage.image = originalImage;
     self.attachmentView.hidden = NO;
@@ -680,6 +693,112 @@
     });
 }
 
+- (NSInteger)messageIndexForChatTableRow:(NSInteger)row {
+    NSInteger currentRow = 0;
+    for (NSInteger messageIndex = 0; messageIndex < self.messages.count; messageIndex++) {
+        CGMessage *message = self.messages[messageIndex];
+        if (currentRow == row) {
+            return messageIndex;
+        }
+        currentRow++;
+        if (message.imageAttachment) {
+            if (currentRow == row) {
+                return messageIndex;
+            }
+            currentRow++;
+        }
+    }
+    return NSNotFound;
+}
+
+- (void)didLongPressChatMessage:(UILongPressGestureRecognizer *)gesture {
+    if (gesture.state != UIGestureRecognizerStateBegan) {
+        return;
+    }
+    NSIndexPath *indexPath = [self.chatTableView indexPathForRowAtPoint:[gesture locationInView:self.chatTableView]];
+    if (!indexPath) {
+        return;
+    }
+    NSInteger messageIndex = [self messageIndexForChatTableRow:indexPath.row];
+    if (messageIndex == NSNotFound || messageIndex >= self.messages.count) {
+        return;
+    }
+    CGMessage *message = self.messages[messageIndex];
+    NSString *actionTitle = nil;
+    if (message.type == 1) {
+        actionTitle = @"Edit & Resend";
+    } else if (message.type == 2 && [message.role isEqualToString:@"assistant"]) {
+        actionTitle = @"Regenerate";
+    } else {
+        return;
+    }
+
+    self.selectedMessageIndex = messageIndex;
+    [self.inputField resignFirstResponder];
+    UIAlertView *actionAlert = [[UIAlertView alloc] initWithTitle:@"Message Actions"
+                                                          message:nil
+                                                         delegate:self
+                                                cancelButtonTitle:@"Cancel"
+                                                otherButtonTitles:actionTitle, nil];
+    actionAlert.tag = 1001;
+    [actionAlert show];
+}
+
+- (void)editAndResendSelectedMessageWithText:(NSString *)text {
+    if (self.selectedMessageIndex < 0 || self.selectedMessageIndex >= self.messages.count) {
+        return;
+    }
+    CGMessage *message = self.messages[self.selectedMessageIndex];
+    NSString *trimmedText = [text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (trimmedText.length == 0 && message.imageHash.length == 0) {
+        [CGAPIHelper alert:@"Message Required" withMessage:@"Enter a prompt before resending this message."];
+        return;
+    }
+
+    message.content = trimmedText;
+    message.contentHeight = (int)[self heightForMessage:message inTableView:self.chatTableView];
+    NSUInteger firstRemovedIndex = (NSUInteger)self.selectedMessageIndex + 1;
+    if (firstRemovedIndex < self.messages.count) {
+        [self.messages removeObjectsInRange:NSMakeRange(firstRemovedIndex, self.messages.count - firstRemovedIndex)];
+    }
+    self.selectedMessageIndex = NSNotFound;
+    self.viewingPresentTime = YES;
+    [self.chatTableView reloadData];
+    [self saveCurrentChat:nil];
+    if (message.imageHash.length == 0 && [self promptRequestsImageGeneration:trimmedText]) {
+        [CGAPICommunicator createImageGenerationWithContent:trimmedText];
+    } else {
+        [CGAPICommunicator createChatCompletionwithContent:self.messages];
+    }
+    [self scrollToBottomAnimated:NO];
+}
+
+- (void)regenerateResponseAtSelectedMessage {
+    if (self.selectedMessageIndex <= 0 || self.selectedMessageIndex >= self.messages.count) {
+        [CGAPIHelper alert:@"Cannot Regenerate" withMessage:@"There is no prompt before this response to regenerate."];
+        return;
+    }
+    CGMessage *response = self.messages[self.selectedMessageIndex];
+    CGMessage *prompt = self.messages[self.selectedMessageIndex - 1];
+    if (prompt.type != 1 || ![prompt.role isEqualToString:@"user"]) {
+        [CGAPIHelper alert:@"Cannot Regenerate" withMessage:@"The prompt for this response could not be found."];
+        return;
+    }
+
+    NSUInteger firstRemovedIndex = (NSUInteger)self.selectedMessageIndex;
+    [self.messages removeObjectsInRange:NSMakeRange(firstRemovedIndex, self.messages.count - firstRemovedIndex)];
+    self.selectedMessageIndex = NSNotFound;
+    self.viewingPresentTime = YES;
+    [self.chatTableView reloadData];
+    [self saveCurrentChat:nil];
+    if (response.imageAttachment && response.imageHash.length > 0 && prompt.imageHash.length == 0) {
+        [CGAPICommunicator createImageGenerationWithContent:prompt.content];
+    } else {
+        [CGAPICommunicator createChatCompletionwithContent:self.messages];
+    }
+    [self scrollToBottomAnimated:NO];
+}
+
 - (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
     if (alertView.tag == 1) {
         if (buttonIndex == alertView.firstOtherButtonIndex) {
@@ -691,6 +810,33 @@
             
         } else if(buttonIndex == alertView.cancelButtonIndex)
             self.notTheAlert = NO;
+    } else if (alertView.tag == 1001) {
+        if (buttonIndex == alertView.firstOtherButtonIndex &&
+            self.selectedMessageIndex >= 0 &&
+            self.selectedMessageIndex < self.messages.count) {
+            CGMessage *message = self.messages[self.selectedMessageIndex];
+            if (message.type == 1) {
+                UIAlertView *editAlert = [[UIAlertView alloc] initWithTitle:@"Edit Prompt"
+                                                                    message:nil
+                                                                   delegate:self
+                                                          cancelButtonTitle:@"Cancel"
+                                                          otherButtonTitles:@"Resend", nil];
+                editAlert.alertViewStyle = UIAlertViewStylePlainTextInput;
+                editAlert.tag = 1002;
+                [editAlert textFieldAtIndex:0].text = message.content;
+                [editAlert show];
+            } else {
+                [self regenerateResponseAtSelectedMessage];
+            }
+        } else {
+            self.selectedMessageIndex = NSNotFound;
+        }
+    } else if (alertView.tag == 1002) {
+        if (buttonIndex == alertView.firstOtherButtonIndex) {
+            [self editAndResendSelectedMessageWithText:[alertView textFieldAtIndex:0].text];
+        } else {
+            self.selectedMessageIndex = NSNotFound;
+        }
     }
 }
 

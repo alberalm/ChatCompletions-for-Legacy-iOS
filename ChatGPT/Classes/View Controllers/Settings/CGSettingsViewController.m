@@ -106,8 +106,9 @@ static const NSInteger CGImageModelAlertTag = 301;
 }
 
 - (UITextField *)createStandardTextFieldWithSecure:(BOOL)secure returnKey:(UIReturnKeyType)returnKey {
-    UITextField *field = [[UITextField alloc] initWithFrame:CGRectMake(105.0f, 7.0f, 195.0f, 30.0f)];
+    UITextField *field = [[UITextField alloc] initWithFrame:CGRectZero];
     field.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    field.borderStyle = UITextBorderStyleRoundedRect;
     field.font = [UIFont systemFontOfSize:15.0f];
     field.textColor = [UIColor darkTextColor];
     field.autocorrectionType = UITextAutocorrectionTypeNo;
@@ -278,17 +279,21 @@ static const NSInteger CGImageModelAlertTag = 301;
                 cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:cellId];
                 cell.selectionStyle = UITableViewCellSelectionStyleNone;
 
-                UILabel *titleLabel = [[UILabel alloc] initWithFrame:CGRectMake(15.0f, 7.0f, 82.0f, 30.0f)];
-                titleLabel.autoresizingMask = UIViewAutoresizingFlexibleRightMargin;
-                titleLabel.font = [UIFont boldSystemFontOfSize:15.0f];
-                titleLabel.textColor = [UIColor darkTextColor];
+                UILabel *titleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
+                titleLabel.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+                titleLabel.font = [UIFont systemFontOfSize:12.0f];
+                titleLabel.textColor = [UIColor grayColor];
                 titleLabel.backgroundColor = [UIColor clearColor];
                 titleLabel.tag = 100;
                 [cell.contentView addSubview:titleLabel];
 
                 UITextField *field = (indexPath.row == 0) ? self.baseURLField : self.apiKeyField;
                 CGFloat contentWidth = cell.contentView.bounds.size.width;
-                field.frame = CGRectMake(102.0f, 7.0f, MAX(120.0f, contentWidth - 114.0f), 30.0f);
+                if (contentWidth <= 0.0f) {
+                    contentWidth = MAX(120.0f, self.tableView.bounds.size.width - 30.0f);
+                }
+                titleLabel.frame = CGRectMake(15.0f, 7.0f, MAX(90.0f, contentWidth - 30.0f), 18.0f);
+                field.frame = CGRectMake(15.0f, 29.0f, MAX(120.0f, contentWidth - 30.0f), 36.0f);
                 [cell.contentView addSubview:field];
             }
 
@@ -346,6 +351,13 @@ static const NSInteger CGImageModelAlertTag = 301;
         cell.accessoryType = UITableViewCellAccessoryNone;
     }
     return cell;
+}
+
+- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
+    if (indexPath.section == 1 && (indexPath.row == 0 || indexPath.row == 1)) {
+        return 74.0f;
+    }
+    return 44.0f;
 }
 
 - (void)webSearchSwitchChanged:(UISwitch *)sender {
